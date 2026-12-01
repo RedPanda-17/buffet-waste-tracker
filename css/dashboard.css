@@ -36,3 +36,6 @@
 .today-stat.submitted strong {color:var(--primary);}
 .today-stat.has-overdue {background:#fff4db;}
 .today-stat.has-overdue strong {color:#8a4c08;}
+
+#metric-top-product {font-size:clamp(1.15rem,2.3vw,1.65rem);overflow-wrap:anywhere;}
+#cost-insight-text {margin:.75rem 0;}

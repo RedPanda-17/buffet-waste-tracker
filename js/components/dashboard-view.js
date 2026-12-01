@@ -52,10 +52,7 @@ export function renderCountTrend(container,summary,key){
 }
 export function renderAnalysis($,s,logs,filters,locationName){
  $("dash-scope").textContent=(locationName||"All accessible locations")+" · "+formatDate(filters.from)+" to "+formatDate(filters.to)+" · "+(periodLabels[filters.period]||"All periods");
- $("metric-weight").textContent=s.logs?fmt(s.weightLb)+" lb":"—";
- $("metric-logs").textContent=fmt(s.logs);$("metric-zero-note").textContent=s.zero+" zero-waste submission"+(s.zero===1?"":"s");
  $("metric-shortage").textContent=pct(s.shortages.yes,s.shortages.yes+s.shortages.no);$("metric-shortage-note").textContent=s.shortages.yes+" yes / "+(s.shortages.yes+s.shortages.no)+" known responses · "+s.shortages.unknown+" unknown";
- $("metric-count-products").textContent=fmt(s.countProducts.length);
  bars($("weight-trend"),s.days.map(d=>({name:formatDate(d.date)+" · "+d.logs+" log"+(d.logs===1?"":"s"),value:d.weightLb})),"lb");
  bars($("weight-products"),s.weightProducts.map(p=>({name:p.name+" · "+p.category,value:p.quantity})),"lb");
  table($("count-products"),["Product","Category","Quantity","Count unit"],s.countProducts.map(p=>[p.name,p.category,fmt(p.quantity),p.unit]));

@@ -1,5 +1,5 @@
 const keys = {
-  locations:["id"],product_categories:["id"],products:["id"],waste_reasons:["id"],
+  locations:["id"],product_categories:["id"],products:["id"],product_costs:["id"],waste_reasons:["id"],
   weekly_schedules:["location_id","iso_weekday"],schedule_exceptions:["location_id","business_date"],
   location_memberships:["location_id","user_id"]
 };
@@ -22,6 +22,7 @@ export async function loadConfiguration(client) {
 export async function saveConfiguration(client,table,values,original) {
   if(!keys[table]) throw new Error("Unknown settings table.");
   let query;
+  if(table==="product_costs"&&original)throw new Error("Cost history is append-only.");
   if(original) {
     const changes=Object.fromEntries(Object.entries(values).filter(([k])=>!keys[table].includes(k)));
     query=client.from(table).update(changes);

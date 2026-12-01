@@ -5,7 +5,10 @@ import {loadToday} from "../services/dashboard-service.js";
 import {localBusinessDate} from "../utils/recording.js";
 import {mountDatePresets} from "../components/date-presets.js?v=2";
 import {summarizeWaste} from "../utils/dashboard.js?v=4";
-import {renderToday,renderAnalysis,renderCountTrend} from "../components/dashboard-view.js?v=5";
+import {renderToday,renderAnalysis,renderCountTrend} from "../components/dashboard-view.js?v=6";
+import {loadCostRates} from "../services/cost-service.js";
+import {summarizeCost,previousRange} from "../utils/cost-analysis.js";
+import {renderCost} from "../components/cost-view.js";
 const $=id=>document.getElementById(id);
 let client,locations=[],summary=null,version=0,dateSelector;
 function status(text,error=false){$("dashboard-status").textContent=text;$("dashboard-status").dataset.error=String(error);}
@@ -19,11 +22,12 @@ async function refresh(){
  historyLink(f);
  const selected=locations.filter(l=>!f.location||l.id===f.location);
  const active=selected.filter(l=>l.active);
- const [today,history]=await Promise.allSettled([loadToday(client,active),loadHistory(client,f)]);
+ const prev=previousRange(f.from,f.to);
+ const [today,history,rates,prior]=await Promise.allSettled([loadToday(client,active),loadHistory(client,f),loadCostRates(client),loadHistory(client,{...f,...prev})]);
  if(serial!==version)return;
  let errors=[];
  if(today.status==="fulfilled")renderToday($("today-summary"),$("today-locations"),today.value);else{$("today-locations").textContent="Current schedule could not be loaded.";errors.push(today.reason.message);}
- if(history.status==="fulfilled"){summary=summarizeWaste(history.value);renderAnalysis($,summary,history.value,f,f.location?selected[0]?.name:null);}else errors.push(history.reason.message);
+ if(history.status==="fulfilled"){summary=summarizeWaste(history.value);renderAnalysis($,summary,history.value,f,f.location?selected[0]?.name:null);if(rates.status==="fulfilled"){renderCost($,summarizeCost(history.value,rates.value),prior.status==="fulfilled"?summarizeCost(prior.value,rates.value):null,prev);}else{renderCost($,summarizeCost(history.value,[]),null,prev);errors.push("Product costs could not be loaded.");}}else errors.push(history.reason.message);
  status(errors.length?"Some dashboard data could not load: "+errors.join("; "):"Dashboard updated from saved records.",errors.length>0);
 }
 $("dashboard-filter").addEventListener("submit",e=>{e.preventDefault();void refresh();});

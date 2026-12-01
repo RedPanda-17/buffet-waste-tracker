@@ -1,4 +1,4 @@
-import { fieldOptions } from "./admin-config.js?v=5";
+import { fieldOptions } from "./admin-config.js?v=6";
 import { normalizeSchedule } from "../utils/schedules.js";
 
 export function buildEditor(container,section,data,original,prefill={}) {
@@ -18,7 +18,7 @@ export function buildEditor(container,section,data,original,prefill={}) {
     else {
       input.value=field.type==="time"?String(value).slice(0,5):String(value);
       input.required=true;
-      if(field.type==="number"){input.min=String(field.min??0);input.max=String(field.max??9999);input.step="1";}
+      if(field.type==="number"){input.min=String(field.min??0);input.max=String(field.max??9999);input.step=String(field.step??1);}
       if(field.max&&field.type==="text")input.maxLength=field.max;
       label.append(caption,input);
     }
@@ -44,12 +44,18 @@ export function buildEditor(container,section,data,original,prefill={}) {
   sync();
   return controls;
 }
-export function editorValues(controls) {
+export function editorValues(controls,data) {
   const result={};
   for(const [key,{input,field}] of Object.entries(controls)){
     const value=field.type==="checkbox"?input.checked:input.value.trim();
     if(field.type!=="checkbox" && !input.disabled && !value)throw new Error("Enter "+field.label+".");
     result[key]=field.type==="number"||field.number?Number(value):value;
+  }
+  if("unit_cost" in result){
+    const p=data.products.find(x=>x.id===result.product_id&&x.active);
+    if(!p)throw new Error("Select an active product.");
+    if(!Number.isFinite(result.unit_cost)||result.unit_cost<0||result.unit_cost>99999)throw new Error("Enter a valid nonnegative cost.");
+    result.unit=p.unit;result.count_label=p.count_label??null;
   }
   if("unit" in result)result.count_label=result.unit==="count"?result.count_label:null;
   if("buffet_mode" in result)Object.assign(result,normalizeSchedule(result.buffet_mode,result.lunch_at,result.midday_at,result.dinner_at));

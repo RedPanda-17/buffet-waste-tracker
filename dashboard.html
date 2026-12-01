@@ -9,8 +9,8 @@
   <link rel="stylesheet" href="./css/global.css">
   <link rel="stylesheet" href="./css/components.css">
   <link rel="stylesheet" href="./css/pages.css">
-  <link rel="stylesheet" href="./css/dashboard.css?v=4">
-  <script type="module" src="./js/pages/dashboard.js?v=5"></script>
+  <link rel="stylesheet" href="./css/dashboard.css?v=6">
+  <script type="module" src="./js/pages/dashboard.js?v=6"></script>
 </head>
 <body data-page="dashboard">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -54,11 +54,18 @@
     <div id="analysis-content" hidden>
       <div class="dash-heading"><h2>Recorded waste overview</h2><p id="dash-scope" class="muted"></p></div>
       <div class="metric-grid dash-metrics">
-        <section class="panel metric"><h3>Weight-based waste</h3><strong id="metric-weight">—</strong><p>Recorded pounds and ounces normalized to lb</p></section>
-        <section class="panel metric"><h3>Submitted periods</h3><strong id="metric-logs">—</strong><p id="metric-zero-note">Includes zero-waste logs</p></section>
+        <section class="panel metric"><h3>Total estimated waste cost</h3><strong id="metric-cost">—</strong><p id="metric-cost-note">Recorded waste at effective unit costs</p></section>
+        <section class="panel metric"><h3>Average waste per buffet period</h3><strong id="metric-avg-cost">—</strong><p id="metric-avg-note">Includes zero-waste submissions</p></section>
+        <section class="panel metric"><h3>Highest waste cost product</h3><strong id="metric-top-product">—</strong><p id="metric-top-note">Largest recorded cost driver</p></section>
         <section class="panel metric"><h3>Reported shortages</h3><strong id="metric-shortage">—</strong><p id="metric-shortage-note">Among periods with known responses</p></section>
-        <section class="panel metric"><h3>Count-based products</h3><strong id="metric-count-products">—</strong><p>Distinct product / count-unit combinations; quantities below</p></section>
       </div>
+      <section class="panel" id="cost-insight"><h2>Where to focus</h2><p id="cost-insight-text" class="notice"></p><p id="cost-coverage" class="muted"></p></section>
+      <section class="panel"><h2>Top waste cost drivers</h2><p class="muted">Ranked by estimated cost; cumulative share helps prioritize products. </p><div id="cost-products"></div></section>
+      <div class="dash-two">
+        <section class="panel"><h2>Waste cost by buffet period</h2><p class="muted">Average cost per submitted period, including zero waste. Total cost is also shown.</p><div id="cost-periods"></div></section>
+        <section class="panel"><h2>Waste cost by reason</h2><p class="muted">Estimated recorded dollars grouped by reported reason.</p><div id="cost-reasons"></div></section>
+      </div>
+      <section class="panel"><h2>Daily estimated waste cost</h2><p class="muted">Dates with submissions only; missing item prices are excluded and flagged.</p><div id="cost-trend"></div></section>
       <section class="panel"><h2>Weight trend by business date</h2><p class="muted">Only dates with submitted logs are shown. A day without a submission is not zero waste.</p><div id="weight-trend"></div></section>
       <div class="dash-two">
         <section class="panel"><h2>Weight-based waste by product</h2><p class="muted">Comparable weights, normalized to lb.</p><div id="weight-products"></div></section>
@@ -71,7 +78,7 @@
         <section class="panel"><h2>Waste reasons</h2><p class="muted">Number of item lines by reason, not quantity or cost.</p><div id="reason-breakdown"></div></section>
       </div>
       <section class="panel"><h2>Recent operational observations</h2><p class="muted">Latest five submissions within your selected filters.</p><div id="recent-observations"></div></section>
-      <p class="muted">Research limitations: recorded waste only; no sales, guest counts or food cost are imported. Historical completeness is not calculated because past schedule versions are not yet retained. A shortage observation is a signal, not proof of a cause.</p>
+      <p class="muted">Research limitations: recorded waste only; no sales or guest counts are imported; unit costs are configured estimates. Historical completeness is not calculated because past schedule versions are not yet retained. A shortage observation is a signal, not proof of a cause.</p>
     </div>
   </main>
   <footer class="app-footer">Buffet Waste Tracker · Research prototype</footer>

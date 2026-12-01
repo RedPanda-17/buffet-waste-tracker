@@ -1,8 +1,8 @@
 import { initializePage } from "../core/app.js";
 import { getClient } from "../core/supabase-client.js";
-import { loadConfiguration,saveConfiguration } from "../services/admin-service.js";
-import { sections } from "../components/admin-config.js?v=5";
-import { buildEditor,editorValues } from "../components/admin-editor.js?v=5";
+import { loadConfiguration,saveConfiguration } from "../services/admin-service.js?v=6";
+import { sections } from "../components/admin-config.js?v=6";
+import { buildEditor,editorValues } from "../components/admin-editor.js?v=6";
 
 const byId=id=>document.getElementById(id);
 const nav=byId("settings-nav"),status=byId("admin-status"),list=byId("settings-list"),filter=byId("settings-filter"),editor=byId("settings-editor"),form=byId("settings-form"),add=byId("settings-add"),save=byId("editor-save"),cancel=byId("editor-cancel"),fields=byId("editor-fields");
@@ -28,7 +28,7 @@ function render(){
   }
   byId("settings-title").textContent=section.title;
   byId("settings-description").textContent=section.description;
-  add.disabled=false;
+  add.disabled=false;add.textContent=section.appendOnly?"Add cost version":"Add new";
   filter.replaceChildren();
   if(section.locationFilter){
     const label=document.createElement("label");label.textContent="Filter by location";
@@ -38,17 +38,17 @@ function render(){
     label.append(select);filter.append(label);
   }
   const rows=data[selected].filter(r=>!section.locationFilter||!locationFilter||r.location_id===locationFilter);
-  rows.sort((a,b)=>selected==="weekly_schedules"?(a.location_id.localeCompare(b.location_id)||a.iso_weekday-b.iso_weekday):selected==="schedule_exceptions"?a.business_date.localeCompare(b.business_date):(a.sort_order??0)-(b.sort_order??0)||(a.name??"").localeCompare(b.name??""));
+  rows.sort((a,b)=>selected==="product_costs"?((data.products.find(p=>p.id===a.product_id)?.name||"").localeCompare(data.products.find(p=>p.id===b.product_id)?.name||"")||b.effective_from.localeCompare(a.effective_from)):selected==="weekly_schedules"?(a.location_id.localeCompare(b.location_id)||a.iso_weekday-b.iso_weekday):selected==="schedule_exceptions"?a.business_date.localeCompare(b.business_date):(a.sort_order??0)-(b.sort_order??0)||(a.name??"").localeCompare(b.name??""));
   list.replaceChildren();
   if(!rows.length){const p=document.createElement("p");p.className="empty";p.textContent="No records yet. Select Add new to get started.";list.append(p);return;}
   const wrap=document.createElement("div");wrap.className="table-wrap";
   const table=document.createElement("table"),head=table.createTHead(),tr=head.insertRow();
-  for(const text of [...section.headers,"Action"]){const th=document.createElement("th");th.scope="col";th.textContent=text;tr.append(th);}
+  for(const text of [...section.headers,...(section.appendOnly?[]:["Action"])]){const th=document.createElement("th");th.scope="col";th.textContent=text;tr.append(th);}
   const body=table.createTBody();
   for(const row of rows){
     const tr=body.insertRow();
     for(const value of section.cells(row,data))tr.insertCell().textContent=String(value??"—");
-    tr.insertCell().append(button("Edit",()=>showEditor(row)));
+    if(!section.appendOnly)tr.insertCell().append(button("Edit",()=>showEditor(row)));
   }
   wrap.append(table);list.append(wrap);
 }
@@ -57,7 +57,7 @@ cancel.addEventListener("click",()=>{if(!busy)closeEditor();});
 form.addEventListener("submit",async event=>{
   event.preventDefault();if(busy||!controls)return;
   let values;
-  try{values=editorValues(controls);}catch(error){message(error.message,true);return;}
+  try{values=editorValues(controls,data);}catch(error){message(error.message,true);return;}
   busy=true;save.disabled=true;cancel.disabled=true;fields.disabled=true;add.disabled=true;
   let saved=false;
   try{
