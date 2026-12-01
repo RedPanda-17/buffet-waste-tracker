@@ -1,0 +1,67 @@
+-- Rollback-only integration tests.
+do $test$
+declare
+ a uuid:=gen_random_uuid(); r uuid:=gen_random_uuid(); u uuid:=gen_random_uuid();
+ loc uuid; otherloc uuid; cat uuid; chicken uuid; potatoes uuid; rid uuid; v_log uuid;
+ d date:=current_date-(extract(isodow from current_date)::int%7+1); item jsonb; items jsonb;
+begin
+begin
+ -- Choose a previous Saturday, independent of the test date.
+ d:=current_date-((extract(isodow from current_date)::int+1)%7+1);
+ d:=d-((extract(isodow from d)::int+1)%7);
+ insert into auth.users(id,email_confirmed_at,is_anonymous) values(a,now(),false),(r,now(),false),(u,now(),false);
+ insert into public.study_admins(user_id) values(a);
+ insert into public.locations(name) values('TEST '||a) returning id into loc;
+ insert into public.locations(name) values('OTHER '||a) returning id into otherloc;
+ insert into public.location_memberships(location_id,user_id,role) values(loc,r,'recorder');
+ insert into public.product_categories(name) values('TEST '||a) returning id into cat;
+ insert into public.products(category_id,name,unit,count_label) values(cat,'Chicken','count','pieces') returning id into chicken;
+ insert into public.products(category_id,name,unit) values(cat,'Potatoes','lb') returning id into potatoes;
+ insert into public.waste_reasons(name) values('TEST '||a) returning id into rid;
+ insert into public.weekly_schedules(location_id,iso_weekday,buffet_mode,lunch_at,midday_at,dinner_at)
+ values(loc,6,'all_day','14:00','16:00','20:00'),(otherloc,6,'all_day','14:00','16:00','20:00');
+ insert into public.weekly_schedules(location_id,iso_weekday,buffet_mode,lunch_at,dinner_at) values(loc,7,'split','14:00','20:00');
+ insert into public.schedule_exceptions(location_id,business_date,buffet_mode,note,active)
+ values(loc,d-7,'closed','Test closure',true),(loc,d-14,'closed','Inactive closure',false);
+ item:=jsonb_build_object('product_id',chicken,'quantity',3,'unit','count','count_label','pieces','reason_id',rid);
+ items:=jsonb_build_array(item,jsonb_build_object('product_id',potatoes,'quantity',1.25,'unit','lb'));
+ perform set_config('request.jwt.claim.sub',r::text,true);
+ perform set_config('request.jwt.claims',json_build_object('sub',r,'role','authenticated')::text,true);
+ execute 'set local role authenticated';
+ v_log:=public.submit_waste_log(loc,d,'lunch','slower','no','Test traffic',false,items);
+ set constraints all immediate;
+ if (select count(*) from public.waste_entries e where e.log_id=v_log)<>2 then raise exception 'Items missing'; end if;
+ if not exists(select 1 from public.waste_logs l where l.id=v_log and l.submitted_by=r and l.checkpoint_at_snapshot='14:00' and l.period_notes='Test traffic') then raise exception 'Header invalid'; end if;
+ if not exists(select 1 from public.waste_entries e where e.log_id=v_log and e.product_id=chicken and e.unit_snapshot='count' and e.quantity=3 and e.reason_id=rid) then raise exception 'Snapshot invalid'; end if;
+ set constraints all deferred;
+ begin perform public.submit_waste_log(loc,d,'lunch','slower','no','Duplicate',false,items); raise exception 'Duplicate allowed'; exception when unique_violation then null; end;
+ begin perform public.submit_waste_log(loc,d,'midday','slower','no','Bad',false,jsonb_build_array(item,item||'{"quantity":1.5}'::jsonb)); raise exception 'Fractional count accepted'; exception when check_violation then null; end;
+ if exists(select 1 from public.waste_logs where location_id=loc and business_date=d and period='midday') then raise exception 'Partial log persisted'; end if;
+ begin perform public.submit_waste_log(loc,d,'midday','slower','no','Wrong unit',false,jsonb_build_array(item||'{"unit":"lb"}'::jsonb)); raise exception 'Unit mismatch accepted'; exception when check_violation then null; end;
+ begin perform public.submit_waste_log(loc,d,'midday','slower','no','Empty',false,'[]'); raise exception 'Empty nonzero accepted'; exception when check_violation then null; end;
+ begin perform public.submit_waste_log(loc,d,'midday','slower','no','Contradictory',true,items); raise exception 'Zero with entries accepted'; exception when check_violation then null; end;
+ begin perform public.submit_waste_log(loc,d,'midday','slower','no',' ',true,'[]'); raise exception 'Blank notes accepted'; exception when check_violation then null; end;
+ begin perform public.submit_waste_log(loc,d-7,'lunch','slower','no','Closed',true,'[]'); raise exception 'Closure ignored'; exception when check_violation then null; end;
+ begin perform public.submit_waste_log(loc,d+1,'midday','slower','no','Wrong period',true,'[]'); raise exception 'Split midday accepted'; exception when check_violation then null; end;
+ begin perform public.submit_waste_log(loc,d+2,'lunch','slower','no','Missing schedule',true,'[]'); raise exception 'Unscheduled period accepted'; exception when check_violation then null; end;
+ begin perform public.submit_waste_log(loc,current_date+7,'lunch','slower','no','Future',true,'[]'); raise exception 'Future date accepted'; exception when check_violation then null; end;
+ begin perform public.submit_waste_log(otherloc,d,'lunch','slower','no','Wrong location',true,'[]'); raise exception 'Cross-location write accepted'; exception when insufficient_privilege then null; end;
+ perform public.submit_waste_log(loc,d,'midday','as_expected','no','Nothing discarded',true,'[]');
+ perform public.submit_waste_log(loc,d-14,'lunch','as_expected','no','Inactive override ignored',true,'[]');
+ set constraints all immediate;
+ begin update public.waste_logs set period_notes='Changed' where id=v_log; raise exception 'Direct write accepted'; exception when insufficient_privilege then null; end;
+ perform set_config('request.jwt.claim.sub',u::text,true);
+ perform set_config('request.jwt.claims',json_build_object('sub',u,'role','authenticated')::text,true);
+ begin perform public.submit_waste_log(loc,d,'dinner','slower','no','Unassigned',true,'[]'); raise exception 'Unassigned accepted'; exception when insufficient_privilege then null; end;
+ perform set_config('request.jwt.claim.sub',a::text,true);
+ perform set_config('request.jwt.claims',json_build_object('sub',a,'role','authenticated')::text,true);
+ perform public.submit_waste_log(otherloc,d,'lunch','unknown','unknown','Admin test',true,'[]');
+ execute 'reset role';
+ execute 'set local role anon';
+ begin perform public.submit_waste_log(loc,d,'dinner','slower','no','Anon',true,'[]'); raise exception 'Anonymous accepted'; exception when insufficient_privilege then null; end;
+ execute 'reset role';
+ raise exception using errcode='ZB003',message='Rollback fixtures';
+exception when sqlstate 'ZB003' then null;
+end;
+end $test$;
+select 'PASS: atomic header and items, snapshots, duplicates, invalid quantities, zero waste, notes, schedule rules, dates, recorder isolation, admin access, direct writes denied, anonymous denied; fixtures rolled back' as result;
