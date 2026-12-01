@@ -46,5 +46,5 @@ export function renderCost($,s,prior,range){
  let cumulative=0;
  table($("cost-products"),["Product","Estimated waste","Share of priced waste","Cumulative share","Unpriced lines"],s.products.map(p=>{cumulative+=p.cents;return [p.name,money(p.cents)+(p.missing?"*":""),percent(p.cents,s.cents),percent(cumulative,s.cents),p.missing];}));
  table($("cost-periods"),["Period","Total","Avg / log","Logs"],["lunch","midday","dinner"].map(key=>{const p=s.periods.find(x=>x.name===key);return [periodLabels[key],p?money(p.cents)+(p.missing?"*":""):"—",p&&!p.missing?money(p.cents/p.logs):"—",p?.logs||0];}));
- bars($("cost-reasons"),s.reasons);bars($("cost-trend"),s.days.map(d=>({...d,name:formatDate(d.name)+" · "+d.logs+" logs"})));
+ bars($("cost-reasons"),s.reasons);
 }

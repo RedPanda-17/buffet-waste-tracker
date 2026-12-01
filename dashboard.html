@@ -9,8 +9,8 @@
   <link rel="stylesheet" href="./css/global.css">
   <link rel="stylesheet" href="./css/components.css">
   <link rel="stylesheet" href="./css/pages.css">
-  <link rel="stylesheet" href="./css/dashboard.css?v=7">
-  <script type="module" src="./js/pages/dashboard.js?v=7"></script>
+  <link rel="stylesheet" href="./css/dashboard.css?v=8">
+  <script type="module" src="./js/pages/dashboard.js?v=8"></script>
 </head>
 <body data-page="dashboard">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -70,7 +70,18 @@
           <button type="button" class="button analysis-tab" id="tab-observations" role="tab" aria-controls="analysis-observations" aria-selected="false" tabindex="-1">Observations</button>
         </div>
         <div id="analysis-products" class="analysis-tab-panel" role="tabpanel" aria-labelledby="tab-products"><div class="analysis-block"><h3>Top waste cost drivers</h3><p class="muted">Estimated cost of the five largest recorded contributors.</p><div id="cost-product-bars"></div></div><details class="analysis-more"><summary>All products and cumulative share</summary><div id="cost-products"></div></details><details class="analysis-more"><summary>Recorded quantities by product</summary><div class="dash-two"><section class="panel"><h2>Weight-based waste by product</h2><p class="muted">Comparable weights, normalized to lb.</p><div id="weight-products"></div></section><section class="panel"><h2>Count-based waste by product</h2><p class="muted">Each product and count label is kept separate; no combined count total.</p><div id="count-products"></div></section></div></details></div>
-        <div id="analysis-trends" class="analysis-tab-panel" role="tabpanel" aria-labelledby="tab-trends" hidden><div class="analysis-block"><h3>Daily estimated waste cost</h3><p class="muted">Dates with submissions only. Missing prices are flagged.</p><div id="cost-trend"></div></div><details class="analysis-more"><summary>Weight and count trends</summary><section class="panel"><h2>Weight trend by business date</h2><p class="muted">Only dates with submitted logs are shown. A day without a submission is not zero waste.</p><div id="weight-trend"></div></section><section class="panel"><div class="dash-heading"><h2>Count trend</h2><label>Product and count unit<select id="trend-product"></select></label></div><div id="count-trend"></div></section></details></div>
+        <div id="analysis-trends" class="analysis-tab-panel" role="tabpanel" aria-labelledby="tab-trends" hidden>
+          <div class="analysis-block"><h3>Waste performance trend</h3><p class="muted">Explore the selected dates using one chart.</p></div>
+          <div class="field-grid trend-controls">
+            <label>Metric<select id="trend-metric"><option value="total">Total waste cost</option><option value="average" selected>Waste per buffet period</option><option value="quantity">Product quantity</option><option value="shortage">Shortage rate</option></select></label>
+            <label>Product<select id="trend-product"><option value="">All products</option></select></label>
+            <label>Group data by<select id="trend-group"><option value="daily">Daily</option><option value="weekly" selected>Weekly</option><option value="monthly">Monthly</option></select></label>
+          </div>
+          <div class="trend-highlight"><div><strong id="trend-latest">—</strong><p id="trend-latest-caption" class="muted"></p></div><p id="trend-change" class="muted"></p></div>
+          <div id="trend-chart" class="trend-chart"></div><p id="trend-point-detail" class="trend-point-detail" aria-live="polite"></p>
+          <p id="trend-note" class="muted"></p>
+          <details class="analysis-more" open><summary>Trend comparison table</summary><div id="trend-table" class="table-wrap trend-table"></div></details>
+        </div>
         <div id="analysis-periods" class="analysis-tab-panel" role="tabpanel" aria-labelledby="tab-periods" hidden><div class="analysis-block"><h3>Waste cost by buffet period</h3><p class="muted">Compare total cost and average per submitted period, including zero waste.</p><div id="cost-periods"></div></div><details class="analysis-more"><summary>Additional period metrics</summary><section class="panel"><h2>Buffet period comparison</h2><p class="muted">Observed submissions only. Average recorded weight uses all submitted periods in that group, including zero-waste periods.</p><div id="period-comparison"></div></section></details></div>
         <div id="analysis-reasons" class="analysis-tab-panel" role="tabpanel" aria-labelledby="tab-reasons" hidden><div class="analysis-block"><h3>Waste cost by reason</h3><p class="muted">Estimated dollars by reported reason.</p><div id="cost-reasons"></div></div><details class="analysis-more"><summary>Number of item lines by reason</summary><section class="panel"><h2>Waste reasons</h2><p class="muted">Number of item lines by reason, not quantity or cost.</p><div id="reason-breakdown"></div></section></details></div>
         <div id="analysis-observations" class="analysis-tab-panel" role="tabpanel" aria-labelledby="tab-observations" hidden><div class="analysis-block"><h3>Recent operational observations</h3><p class="muted">Latest five submissions in the selected range.</p><div id="recent-observations"></div></div><details class="analysis-more"><summary>Traffic observations</summary><section class="panel"><h2>Traffic observations</h2><p class="muted">Number of submitted periods per response.</p><div id="traffic-breakdown"></div></section></details></div>

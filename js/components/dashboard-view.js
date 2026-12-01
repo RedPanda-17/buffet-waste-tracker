@@ -46,21 +46,11 @@ export function renderToday(summary,container,groups){
   container.append(section);
  }
 }
-export function renderCountTrend(container,summary,key){
- const product=summary.countProducts.find(p=>p.key===key);
- if(!product){empty(container,"No count-based waste recorded in this selection.");return;}
- bars(container,summary.days.map(d=>({name:formatDate(d.date)+" · "+d.logs+" log"+(d.logs===1?"":"s"),value:d.counts.get(key)||0})),product.unit);
-}
 export function renderAnalysis($,s,logs,filters,locationName){
  $("dash-scope").textContent=(locationName||"All accessible locations")+" · "+formatDate(filters.from)+" to "+formatDate(filters.to)+" · "+(periodLabels[filters.period]||"All periods");
  $("metric-shortage").textContent=pct(s.shortages.yes,s.shortages.yes+s.shortages.no);$("metric-shortage-note").textContent=s.shortages.yes+" shortage period"+(s.shortages.yes===1?"":"s");$("metric-shortage-context").textContent=(s.shortages.yes+s.shortages.no)+" known responses"+(s.shortages.unknown?" · "+s.shortages.unknown+" unknown":"");
- bars($("weight-trend"),s.days.map(d=>({name:formatDate(d.date)+" · "+d.logs+" log"+(d.logs===1?"":"s"),value:d.weightLb})),"lb");
  bars($("weight-products"),s.weightProducts.map(p=>({name:p.name+" · "+p.category,value:p.quantity})),"lb");
  table($("count-products"),["Product","Category","Quantity","Count unit"],s.countProducts.map(p=>[p.name,p.category,fmt(p.quantity),p.unit]));
- const select=$("trend-product");const previous=select.value;select.replaceChildren();
- for(const p of s.countProducts)select.add(new Option(p.name+" · "+p.unit,p.key));
- select.disabled=!s.countProducts.length;if(s.countProducts.some(p=>p.key===previous))select.value=previous;
- renderCountTrend($("count-trend"),s,select.value);
  table($("period-comparison"),["Period","Submitted","Zero waste","Recorded lb","Avg lb / log","Shortage rate"],s.periods.map(p=>[periodLabels[p.period],p.logs,p.zero,p.logs?fmt(p.weightLb):"—",p.averageLb===null?"—":fmt(p.averageLb),pct(p.shortages,p.knownShortages)]));
  bars($("traffic-breakdown"),s.logs?Object.entries(s.traffic).map(([key,value])=>({name:trafficLabels[key],value})):[]);
  bars($("reason-breakdown"),s.reasons);

@@ -1,0 +1,13 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {bucketKey,buildTrend,trendOptions} from "../js/utils/trend-analysis.js";
+const rate={product_id:"p",unit:"lb",count_label:null,effective_from:"2026-09-01",unit_cost:2};
+const entry=(quantity,unit="lb",label=null)=>({product_id:"p",product_name_snapshot:"Example",quantity,unit_snapshot:unit,count_label_snapshot:label});
+const log=(date,entries,shortage="no")=>({business_date:date,waste_entries:entries,shortage_observation:shortage});
+const f={from:"2026-09-01",to:"2026-09-03"};
+test("Monday weekly bucket and month boundary",()=>{assert.equal(bucketKey("2026-12-01","weekly"),"2026-11-30");assert.equal(bucketKey("2026-12-01","monthly"),"2026-12-01");});
+test("zero submissions and gaps are distinct",()=>{const s=buildTrend([log("2026-09-01",[entry(3)]),log("2026-09-03",[])],[rate],f,{metric:"total",product:"",group:"daily"});assert.deepEqual(s.rows.map(r=>r.value),[6,null,0]);});
+test("average includes all submitted periods",()=>{const s=buildTrend([log("2026-09-01",[entry(3)]),log("2026-09-01",[])],[rate],f,{metric:"average",product:"p",group:"weekly"});assert.equal(s.rows[0].value,3);assert.equal(s.rows[0].partial,true);});
+test("unknown shortages excluded",()=>{const s=buildTrend([log("2026-09-01",[],"unknown"),log("2026-09-02",[],"yes"),log("2026-09-02",[],"no")],[],f,{metric:"shortage",product:"",group:"daily"});assert.deepEqual(s.rows.map(r=>r.value),[null,50,null]);});
+test("quantity never mixes incompatible units",()=>{const logs=[log("2026-09-01",[entry(16,"oz"),entry(2,"count","pieces"),entry(1)])];const options=trendOptions(logs,"quantity");assert.equal(options.length,2);assert.equal(buildTrend(logs,[],f,{metric:"quantity",product:"all_weight",group:"daily"}).rows[0].value,2);assert.equal(buildTrend(logs,[],f,{metric:"quantity",product:options.find(p=>p.unit==="pieces").value,group:"daily"}).rows[0].value,2);});
+test("unpriced bucket is a gap",()=>{assert.equal(buildTrend([log("2026-09-01",[entry(2)])],[],f,{metric:"total",product:"",group:"daily"}).rows[0].value,null);});

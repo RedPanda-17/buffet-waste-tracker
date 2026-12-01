@@ -71,3 +71,19 @@
 #today-warning {color:#8a4c08;font-size:.85rem;}
 @media(max-width:850px){.dash-metrics {grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media(max-width:420px){.dash-metrics {gap:.55rem;}.kpi-card {padding:.8rem;}.kpi-heading {min-height:2.5rem;}.kpi-heading svg {width:16px;height:16px;}.kpi-card .kpi-value {font-size:1.45rem;}#metric-top-product {font-size:1.3rem;}.analysis-tab.button {flex:1 0 auto;}}
+
+.trend-controls {margin:0;}
+.trend-highlight {display:flex;align-items:end;justify-content:space-between;flex-wrap:wrap;gap:.8rem;padding:.7rem 0;}
+.trend-highlight strong {font-size:1.9rem;letter-spacing:-.04em;font-variant-numeric:tabular-nums;}
+.trend-highlight p {margin:0;font-size:.85rem;}
+.trend-chart {overflow-x:auto;border:1px solid var(--border);border-radius:10px;padding:.35rem;}
+.trend-chart svg {display:block;width:100%;min-width:460px;height:auto;}
+.trend-gridline {stroke:var(--border);stroke-width:1;}
+.trend-axis {fill:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;}
+.trend-line {fill:none;stroke:var(--primary);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;}
+.trend-point {fill:var(--primary);stroke:white;stroke-width:1.5;cursor:pointer;}
+.trend-point.selected {fill:var(--primary);stroke:var(--ink);stroke-width:2.5;}
+.trend-point-detail {font-size:.85rem;font-weight:600;min-height:1.3rem;margin:0;}
+.trend-table {max-height:295px;overflow:auto;}
+.trend-table thead th {position:sticky;top:0;background:var(--surface);}
+#trend-note {font-size:.8rem;margin:0;}

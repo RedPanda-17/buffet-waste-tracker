@@ -5,12 +5,14 @@ import {loadToday} from "../services/dashboard-service.js";
 import {localBusinessDate} from "../utils/recording.js";
 import {mountDatePresets} from "../components/date-presets.js?v=2";
 import {summarizeWaste} from "../utils/dashboard.js?v=4";
-import {renderToday,renderAnalysis,renderCountTrend} from "../components/dashboard-view.js?v=7";
+import {renderToday,renderAnalysis} from "../components/dashboard-view.js?v=8";
 import {loadCostRates} from "../services/cost-service.js";
 import {summarizeCost,previousRange} from "../utils/cost-analysis.js";
-import {renderCost} from "../components/cost-view.js?v=7";
+import {renderCost} from "../components/cost-view.js?v=8";
 import {mountDashboardTabs,mountCurrentOperations} from "../components/dashboard-tabs.js";
+import {mountTrend} from "../components/trend-view.js";
 const $=id=>document.getElementById(id);
+const trend=mountTrend($);
 mountDashboardTabs($("analysis-tabs"));
 mountCurrentOperations($("today-toggle"),$("today-locations"));
 let client,locations=[],summary=null,version=0,dateSelector;
@@ -30,11 +32,10 @@ async function refresh(){
  if(serial!==version)return;
  let errors=[];
  if(today.status==="fulfilled")renderToday($("today-summary"),$("today-locations"),today.value);else{$("today-locations").textContent="Current schedule could not be loaded.";errors.push(today.reason.message);}
- if(history.status==="fulfilled"){summary=summarizeWaste(history.value);renderAnalysis($,summary,history.value,f,f.location?selected[0]?.name:null);if(rates.status==="fulfilled"){renderCost($,summarizeCost(history.value,rates.value),prior.status==="fulfilled"?summarizeCost(prior.value,rates.value):null,prev);}else{renderCost($,summarizeCost(history.value,[]),null,prev);errors.push("Product costs could not be loaded.");}}else errors.push(history.reason.message);
+ if(history.status==="fulfilled"){summary=summarizeWaste(history.value);renderAnalysis($,summary,history.value,f,f.location?selected[0]?.name:null);trend.update(history.value,rates.status==="fulfilled"?rates.value:[],f);if(rates.status==="fulfilled"){renderCost($,summarizeCost(history.value,rates.value),prior.status==="fulfilled"?summarizeCost(prior.value,rates.value):null,prev);}else{renderCost($,summarizeCost(history.value,[]),null,prev);errors.push("Product costs could not be loaded.");}}else errors.push(history.reason.message);
  status(errors.length?"Some dashboard data could not load: "+errors.join("; "):"Dashboard updated from saved records.",errors.length>0);
 }
 $("dashboard-filter").addEventListener("submit",e=>{e.preventDefault();void refresh();});
-$("trend-product").addEventListener("change",()=>{if(summary)renderCountTrend($("count-trend"),summary,$("trend-product").value);});
 async function start(){
  const ctx=await initializePage("dashboard");if(!ctx?.access.allowed)return;
  try{
