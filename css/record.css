@@ -1,0 +1,12 @@
+#waste-form { display:grid; gap:1rem; }
+#waste-form fieldset { margin:0; min-width:0; padding:1.25rem; }
+#waste-form legend { font-weight:700; font-size:1.1rem; padding:0 .4rem; }
+.zero-check { display:flex; gap:.6rem; align-items:center; padding:.7rem; border:1px solid var(--border); border-radius:8px; }
+.zero-check input { width:1.2rem; height:1.2rem; }
+.waste-row { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1.5fr) auto; gap:.75rem; align-items:end; border:1px solid var(--border); border-radius:10px; padding:.8rem; margin:.75rem 0; }
+.waste-row label { margin:0; }
+.waste-row .button { align-self:end; }
+.unit-label { font-weight:400; color:var(--muted); }
+#record-status[data-error="true"] { background:#fbeae8; color:#8a2920; }
+#record-receipt { border-color:var(--primary); }
+@media (max-width:700px) { .waste-row { grid-template-columns:1fr 1fr; } .waste-row .product-field { grid-column:1/-1; } .waste-row .button { grid-column:1/-1; } #submit-waste { width:100%; } }

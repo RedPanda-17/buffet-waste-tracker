@@ -1,4 +1,96 @@
 import { initializePage } from "../core/app.js";
+import { getClient } from "../core/supabase-client.js";
+import { loadRecordingCatalog,loadRecordingPeriods,submitWasteLog } from "../services/waste-service.js";
+import { localBusinessDate,scheduledPeriods,periodLabels } from "../utils/recording.js";
+import { createWasteEntry } from "../components/waste-entry.js";
 
-initializePage("record");
-// Waste collection: feature logic belongs here when implemented.
+const $=id=>document.getElementById(id);
+const form=$("waste-form"),status=$("record-status"),locationSelect=$("record-location"),date=$("record-date"),period=$("record-period"),hint=$("schedule-hint"),zero=$("zero-waste"),rows=$("waste-rows"),itemArea=$("item-area"),receipt=$("record-receipt");
+const contextFields=$("record-context"),itemFields=$("record-items"),observationFields=$("record-observations");
+let client,catalog,entries=[],periods=[],loading=false,saving=false,requestId=0;
+function message(text,error=false){status.textContent=text;status.dataset.error=String(error);}
+function selection(){return catalog?.locations.find(l=>l.id===locationSelect.value);}
+function updateControls(){
+ const ready=Boolean(periods.find(p=>p.period===period.value&&!p.submitted))&&!loading&&!saving;
+ contextFields.disabled=!catalog||saving;
+ itemFields.disabled=!ready;observationFields.disabled=!ready;
+ itemArea.hidden=zero.checked;
+ // Hidden controls must not block native form validation.
+ for(const entry of entries)for(const el of entry.element.querySelectorAll("input,select,button"))el.disabled=zero.checked;
+ $("add-item").disabled=entries.length>=200||!catalog?.products.length;
+}
+function addRow(){
+ if(!catalog?.products.length||entries.length>=200)return;
+ const entry=createWasteEntry(catalog,()=>{entries=entries.filter(x=>x!==entry);updateControls();});
+ entries.push(entry);rows.append(entry.element);updateControls();
+}
+function resetObservations(){entries=[];rows.replaceChildren();zero.checked=false;$("traffic").value="";$("shortage").value="";$("period-notes").value="";if(catalog.products.length)addRow();}
+function updateHint(){
+ const p=periods.find(p=>p.period===period.value);const loc=selection();
+ if(!p||!loc)return;
+ const late=date.value<localBusinessDate(loc.timezone);
+ hint.textContent="Scheduled checkpoint: "+p.time.slice(0,5)+" local time. "+(late?"Late entry: the currently configured schedule is used for this past date. ":"")+"Submit after the buffet period ends.";
+}
+async function refreshPeriods(){
+ const serial=++requestId;loading=true;periods=[];period.replaceChildren(new Option("Loading…",""));hint.textContent="";updateControls();
+ const loc=selection();
+ try{
+  if(!loc||!date.value){period.replaceChildren(new Option("Select location and date",""));return;}
+  date.max=localBusinessDate(loc.timezone);
+  if(date.value>date.max){period.replaceChildren(new Option("Choose today or earlier",""));hint.textContent="Future dates are not allowed.";return;}
+  const data=await loadRecordingPeriods(client,loc.id,date.value);
+  if(serial!==requestId)return;
+  periods=scheduledPeriods(data.schedule,data.logs);
+  period.replaceChildren(new Option("Select period…",""));
+  for(const p of periods){const option=new Option(periodLabels[p.period]+" · "+p.time.slice(0,5)+(p.submitted?" · Submitted":""),p.period);option.disabled=p.submitted;period.add(option);}
+  if(!data.schedule)hint.textContent="No weekly schedule configured for this day. Ask the administrator to set it up.";
+  else if(!periods.length)hint.textContent="No buffet recordings scheduled for this date.";
+  else if(periods.every(p=>p.submitted))hint.textContent="All scheduled periods have already been submitted.";
+  else hint.textContent=(data.override?"Date-specific schedule. ":"")+"Select a period after recording its discarded food.";
+ }catch(error){if(serial===requestId){period.replaceChildren(new Option("Unable to load periods",""));message("Unable to load schedule: "+error.message,true);}}
+ finally{if(serial===requestId){loading=false;updateControls();}}
+}
+locationSelect.addEventListener("change",()=>{const loc=selection();if(loc)date.value=localBusinessDate(loc.timezone);receipt.hidden=true;void refreshPeriods();});
+date.addEventListener("change",()=>{receipt.hidden=true;void refreshPeriods();});
+period.addEventListener("change",()=>{receipt.hidden=true;updateHint();updateControls();});
+zero.addEventListener("change",updateControls);
+$("add-item").addEventListener("click",addRow);
+form.addEventListener("submit",async event=>{
+ event.preventDefault();if(saving||loading)return;
+ const p=periods.find(x=>x.period===period.value&&!x.submitted);if(!p)return;
+ let items;
+ try{
+  items=zero.checked?[]:entries.map(e=>e.read());
+  if(!zero.checked&&!items.length)throw new Error("Add at least one waste item or select no buffet waste.");
+  if(!$("period-notes").value.trim())throw new Error("Describe what happened during the buffet period.");
+ }catch(error){message(error.message,true);return;}
+ const payload={p_location_id:locationSelect.value,p_business_date:date.value,p_period:p.period,p_traffic:$("traffic").value,p_shortage:$("shortage").value,p_notes:$("period-notes").value.trim(),p_zero_waste:zero.checked,p_entries:items};
+ saving=true;updateControls();message("Saving waste log…");
+ let saved=false;
+ try{
+  const id=await submitWasteLog(client,payload);saved=true;
+  receipt.replaceChildren();
+  const h=document.createElement("h2");h.textContent="Waste log saved";
+  const text=document.createElement("p");text.textContent=selection().name+" · "+payload.p_business_date+" · "+periodLabels[p.period]+" · "+(payload.p_zero_waste?"Zero waste":items.length+" item entries");
+  const ref=document.createElement("p");ref.className="muted";ref.textContent="Submission reference: "+id;
+  receipt.append(h,text,ref);receipt.hidden=false;receipt.scrollIntoView({block:"nearest"});
+  resetObservations();message("Submission saved successfully.");
+  await refreshPeriods();
+ }catch(error){message(saved?"Saved, but the schedule could not refresh. Reload before recording again.":"Could not save: "+error.message+" Your entries have been retained. If the connection was interrupted, check the period status before retrying.",true);}
+ finally{saving=false;updateControls();}
+});
+async function start(){
+ const ctx=await initializePage("record");if(!ctx?.access.allowed)return;
+ try{
+  client=await getClient();catalog=await loadRecordingCatalog(client);
+  locationSelect.replaceChildren(new Option("Select location…",""));
+  for(const loc of catalog.locations)locationSelect.add(new Option(loc.name,loc.id));
+  if(!catalog.locations.length){message("No active locations are assigned to this account. Ask the study administrator.",true);return;}
+  if(catalog.locations.length===1)locationSelect.value=catalog.locations[0].id;
+  const loc=selection();if(loc){date.value=localBusinessDate(loc.timezone);date.max=date.value;}
+  if(!catalog.products.length)message("No active products are configured. Only zero-waste submissions are available.",true);
+  else message("Choose the location, date and buffet period to begin.");
+  resetObservations();await refreshPeriods();
+ }catch(error){message("Unable to load recording configuration: "+error.message,true);}
+}
+void start();

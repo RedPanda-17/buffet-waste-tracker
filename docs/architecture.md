@@ -1,6 +1,6 @@
 # Application architecture
 
-Status: database and authentication deployed; administrator configuration UI implemented. Live administration verification is pending; data collection and export remain disabled.
+Status: database, authentication, administration and waste recording deployed in source. Live recording verification pending. History/export and dashboard remain unimplemented.
 
 ## Scope
 Independent buffet waste collection and historical records for a case study. Collect discarded buffet food only; exclude guest plate waste and other waste streams. No sales, guest counts, financial information, POS integration or embedded AI. Analysis and joining with internal reports occur separately.
@@ -27,3 +27,5 @@ Database foundation: 11 public tables, explicit RLS and SELECT-only grants for a
 Authentication: email/password via a fixed Supabase SDK version, getUser verifies the session with the Auth server, then access-service.js reads the caller's study_admins and active location_memberships rows. UI guards are not a substitute for RLS. Study admins alone see administration. Unassigned users cannot access pages. No account self-registration flow, no secret keys and no automatic admin assignment. The publishable key is intentionally pending until retrieved from the project.
 
 Administration: js/pages/admin.js controls the page; admin-config.js defines field layouts, admin-editor.js builds and validates forms, admin-service.js owns persistence, schedules.js validates checkpoint order. Administrator-only INSERT and column-scoped UPDATE policies cover seven configuration tables. No deletes, study-admin promotion or waste writes. Inactive exceptions are ignored by future schedule resolution. Historical expected-submission calculations need a defined schedule change strategy; current schedules are mutable, existing logs retain their snapshots. Account creation stays in Supabase Dashboard.
+
+Waste recording: page controller js/pages/record.js, catalog and RPC calls js/services/waste-service.js, dynamic rows js/components/waste-entry.js and pure date/schedule/quantity helpers js/utils/recording.js. Public invoker RPC calls an explicitly authorized private security-definer implementation. Server checks confirmed nonanonymous account, current role membership, active location, schedule, date, catalog, matching measurement unit, quantities and required observations; inserts header and items atomically. Direct browser table writes remain denied. No edits/deletes yet. Late dates use current schedules and snapshot them; schedule-history versioning remains unresolved for historical completeness analysis.

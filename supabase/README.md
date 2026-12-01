@@ -16,3 +16,6 @@ No persistent seed data, auth users, locations, products, memberships or logs we
 
 ## Administration migration
 Administrator-only configuration INSERT and column-scoped UPDATE grants and RLS policies cover locations, categories, products, reasons, weekly schedules, exceptions and memberships. No DELETE, admin promotion or waste-record writes are permitted. Time zone validation and an active flag on date exceptions are implemented. tests/admin_configuration.sql passed with rolled-back fixtures. Security advisor currently reports Auth leaked-password protection disabled; see Supabase password security documentation. No real configuration records were seeded.
+
+## Waste submission
+Atomic submission RPC applied. Its public invoker wrapper is granted only to authenticated users; the private implementation explicitly checks caller identity and active membership or study-admin status. Direct waste table writes are still blocked. tests/waste_submission.sql passed with rolled-back fixtures. Security advisor still flags leaked-password protection only. Existing records were not modified. Future dates blocked; early checkpoint times are advisory and late dates use current configuration. Corrections remain disabled.

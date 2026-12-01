@@ -15,3 +15,6 @@ No browser registration or direct write access is implemented. Password recovery
 
 ## Administration
 After sign-in, open Administration. Add a location, then product categories and products, waste reasons and all seven weekday schedules. A date exception replaces the normal weekday when active; deactivate it to revert. Create other user accounts in Supabase Auth, then assign their UID to a location as manager or recorder. Do not grant study admin in the frontend. No preset catalog or schedule is assumed. Check all settings with synthetic data before starting the study.
+
+## Waste recording
+Configure at least one active location, product category, product and the chosen date's weekly schedule (or active exception). Sign in and open Record waste. Pick the business date and a scheduled period, enter discarded items or select zero waste, then describe the period. Reasons are optional; traffic, shortage and notes are required. Submit once. The period becomes unavailable after a successful submission. Late entries use the currently configured schedule; future dates are blocked. Checkpoint times are guidance, not a hard time-of-day gate. Test with a designated test location and notes marked TEST. Corrections and export are later milestones.

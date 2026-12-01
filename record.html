@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="./css/global.css">
   <link rel="stylesheet" href="./css/components.css">
   <link rel="stylesheet" href="./css/pages.css">
+  <link rel="stylesheet" href="./css/record.css">
   <script type="module" src="./js/pages/record.js"></script>
 </head>
 <body data-page="record">
@@ -16,8 +17,40 @@
   <header id="app-navigation" class="app-header"><a href="./index.html">Buffet Waste Tracker</a></header>
   <section id="auth-gate" class="page-container" aria-live="polite"><div class="panel"><h1>Checking access</h1><p id="gate-message">Verifying your session and permissions…</p><a class="button" href="./index.html" id="gate-login" hidden>Return to sign in</a><button class="button" id="gate-signout" hidden>Sign out</button><noscript><p>JavaScript is required to access this application.</p></noscript></div></section>
   <main id="main" class="page-container" hidden>
-    <header class="page-heading"><p class="eyebrow">Waste collection</p><h1>Record buffet waste</h1><p class="lead">Record discarded buffet food and the circumstances of the recording period.</p></header><section class="panel"><h2>Recording details</h2><div class="field-grid"><label>Location<input disabled placeholder="Select assigned location"></label><label>Business date<input type="date" disabled></label><label>Buffet period<select disabled><option>Choose scheduled period</option></select></label></div></section><section class="panel"><h2>Waste items</h2><p class="muted">Products will have a configured measurement unit: pounds, ounces or count.</p><div class="table-wrap"><table><thead><tr><th>Product</th><th>Quantity</th><th>Unit</th><th>Reason</th></tr></thead><tbody><tr><td colspan="4" class="empty">Product catalog management is not implemented yet.</td></tr></tbody></table></div><button class="button" disabled>Add waste item</button></section><section class="panel"><h2>Buffet period observations</h2><label>Traffic compared with expectations<select disabled><option>Select an observation</option></select></label><label>Any buffet shortages?<select disabled><option>Select an observation</option></select></label><label>What happened during this period?<textarea disabled rows="4" placeholder="Describe changes in traffic, production decisions, timing or other relevant circumstances."></textarea></label><p class="muted">A zero-waste period must still be recorded once logging is enabled.</p><button class="button primary" disabled>Submit waste log</button></section>
+    <header class="page-heading"><p class="eyebrow">Waste collection</p><h1>Record buffet waste</h1><p class="lead">Record food discarded from the buffet since the previous checkpoint, including waste during the rush. Exclude guest plate waste and food still in service.</p></header>
+    <p id="record-status" class="notice" role="status" aria-live="polite">Loading study configuration…</p>
+    <form id="waste-form" method="post">
+      <fieldset id="record-context" class="panel" disabled>
+        <legend>1. Recording details</legend>
+        <div class="field-grid">
+          <label>Location<select id="record-location" required></select></label>
+          <label>Business date<input id="record-date" type="date" required></label>
+          <label>Buffet period<select id="record-period" required></select></label>
+        </div>
+        <p id="schedule-hint" class="muted" aria-live="polite"></p>
+      </fieldset>
+      <fieldset id="record-items" class="panel" disabled>
+        <legend>2. Waste items</legend>
+        <p class="muted">Use net food weight without containers. Count items using the configured portion unit. Record only actual discarded food.</p>
+        <label class="zero-check"><input id="zero-waste" type="checkbox"> No buffet waste during this period</label>
+        <div id="item-area">
+          <div id="waste-rows"></div>
+          <button type="button" class="button" id="add-item">+ Add waste item</button>
+        </div>
+      </fieldset>
+      <fieldset id="record-observations" class="panel" disabled>
+        <legend>3. Buffet period observations</legend>
+        <div class="field-grid">
+          <label>Guest traffic compared with expectations<select id="traffic" required><option value="">Select…</option><option value="slower">Slower than expected</option><option value="as_expected">As expected</option><option value="busier">Busier than expected</option><option value="unknown">Unknown</option></select></label>
+          <label>Any buffet product shortages?<select id="shortage" required><option value="">Select…</option><option value="no">No</option><option value="yes">Yes</option><option value="unknown">Unknown</option></select></label>
+        </div>
+        <label>What happened during this buffet period?<textarea id="period-notes" rows="4" required maxlength="5000" placeholder="Describe traffic changes, production decisions, timing, shortages or other relevant circumstances. If nothing unusual happened, say so."></textarea></label>
+        <p class="muted">Describe what happened rather than assigning blame. Do not include names or personal information.</p>
+        <button id="submit-waste" type="submit" class="button primary">Submit waste log</button>
+      </fieldset>
+    </form>
+    <section id="record-receipt" class="panel" hidden aria-live="polite"></section>
   </main>
-  <footer class="app-footer">Buffet Waste Tracker · Research prototype · Data entry not yet enabled</footer>
+  <footer class="app-footer">Buffet Waste Tracker · Research prototype</footer>
 </body>
 </html>
