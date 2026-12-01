@@ -5,18 +5,21 @@ import {loadToday} from "../services/dashboard-service.js";
 import {localBusinessDate} from "../utils/recording.js";
 import {mountDatePresets} from "../components/date-presets.js?v=2";
 import {summarizeWaste} from "../utils/dashboard.js?v=4";
-import {renderToday,renderAnalysis,renderCountTrend} from "../components/dashboard-view.js?v=6";
+import {renderToday,renderAnalysis,renderCountTrend} from "../components/dashboard-view.js?v=7";
 import {loadCostRates} from "../services/cost-service.js";
 import {summarizeCost,previousRange} from "../utils/cost-analysis.js";
-import {renderCost} from "../components/cost-view.js";
+import {renderCost} from "../components/cost-view.js?v=7";
+import {mountDashboardTabs,mountCurrentOperations} from "../components/dashboard-tabs.js";
 const $=id=>document.getElementById(id);
+mountDashboardTabs($("analysis-tabs"));
+mountCurrentOperations($("today-toggle"),$("today-locations"));
 let client,locations=[],summary=null,version=0,dateSelector;
 function status(text,error=false){$("dashboard-status").textContent=text;$("dashboard-status").dataset.error=String(error);}
 function filters(){return {location:$("dash-location").value,from:$("dash-from").value,to:$("dash-to").value,period:$("dash-period").value};}
 function historyLink(f){const params=new URLSearchParams(f);$("dash-history").href="./history.html?"+params;}
 async function refresh(){
  const serial=++version,f=filters();
- $("analysis-content").hidden=true;summary=null;$("today-summary").replaceChildren();$("today-locations").textContent="Loading current schedules…";
+ $("analysis-content").hidden=true;summary=null;$("today-summary").replaceChildren();$("today-warning").hidden=true;$("today-locations").textContent="Loading current schedules…";
  status("Loading dashboard…");
  if(!f.from||!f.to||f.from>f.to){status("Choose a valid date range.",true);$("today-locations").textContent="Apply a valid date range to refresh.";return;}
  historyLink(f);

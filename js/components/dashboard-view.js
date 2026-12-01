@@ -25,6 +25,7 @@ function bars(container,rows,unit=""){
 }
 export function renderToday(summary,container,groups){
  summary.replaceChildren();container.replaceChildren();
+ const warning=document.getElementById("today-warning");const missing=groups.filter(g=>g.unconfigured).length;warning.hidden=!missing;warning.textContent=missing?missing+" location"+(missing===1?" has":"s have")+" no configured schedule. Expand details to review.":"";
  if(!groups.length){empty(container,"No active locations in this selection.");return;}
  const totals=summarizeToday(groups);
  for(const [label,value,kind] of [["Scheduled",totals.scheduled,"scheduled"],["Submitted",totals.submitted,"submitted"],["Overdue",totals.overdue,"overdue"]]){
@@ -52,7 +53,7 @@ export function renderCountTrend(container,summary,key){
 }
 export function renderAnalysis($,s,logs,filters,locationName){
  $("dash-scope").textContent=(locationName||"All accessible locations")+" · "+formatDate(filters.from)+" to "+formatDate(filters.to)+" · "+(periodLabels[filters.period]||"All periods");
- $("metric-shortage").textContent=pct(s.shortages.yes,s.shortages.yes+s.shortages.no);$("metric-shortage-note").textContent=s.shortages.yes+" yes / "+(s.shortages.yes+s.shortages.no)+" known responses · "+s.shortages.unknown+" unknown";
+ $("metric-shortage").textContent=pct(s.shortages.yes,s.shortages.yes+s.shortages.no);$("metric-shortage-note").textContent=s.shortages.yes+" shortage period"+(s.shortages.yes===1?"":"s");$("metric-shortage-context").textContent=(s.shortages.yes+s.shortages.no)+" known responses"+(s.shortages.unknown?" · "+s.shortages.unknown+" unknown":"");
  bars($("weight-trend"),s.days.map(d=>({name:formatDate(d.date)+" · "+d.logs+" log"+(d.logs===1?"":"s"),value:d.weightLb})),"lb");
  bars($("weight-products"),s.weightProducts.map(p=>({name:p.name+" · "+p.category,value:p.quantity})),"lb");
  table($("count-products"),["Product","Category","Quantity","Count unit"],s.countProducts.map(p=>[p.name,p.category,fmt(p.quantity),p.unit]));
