@@ -1,3 +1,4 @@
+import {formatCheckpoint} from "../utils/time-display.js";
 import { weekdays, modeLabels } from "../utils/schedules.js";
 const field=(name,label,type="text",extra={})=>({name,label,type,...extra});
 const active=field("active","Active","checkbox",{default:true});
@@ -9,7 +10,7 @@ const checkpoints=[field("lunch_at","Lunch checkpoint","time"),field("midday_at"
 const locationName=(data,id)=>data.locations.find(x=>x.id===id)?.name||"Unknown location";
 const categoryName=(data,id)=>data.product_categories.find(x=>x.id===id)?.name||"Unknown category";
 const status=r=>r.active?"Active":"Inactive";
-const scheduleText=r=>[r.lunch_at,r.midday_at,r.dinner_at].filter(Boolean).map(x=>x.slice(0,5)).join(" / ")||"—";
+const scheduleText=r=>[r.lunch_at,r.midday_at,r.dinner_at].filter(Boolean).map(formatCheckpoint).join(" / ")||"—";
 export const sections={
  locations:{title:"Locations",description:"Create participating locations and their local time zones. Deactivate a location when it leaves the study.",fields:[name,field("timezone","Time zone (IANA)","text",{default:"America/Chicago",max:100}),active],headers:["Location","Time zone","Status"],cells:r=>[r.name,r.timezone,status(r)]},
  product_categories:{title:"Categories",description:"Organize the product catalog. Inactive categories and their products should not appear in new waste logs.",fields:[name,order,active],headers:["Category","Order","Status"],cells:r=>[r.name,r.sort_order,status(r)]},

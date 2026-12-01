@@ -1,9 +1,10 @@
+import {formatCheckpoint} from "../utils/time-display.js";
 import { initializePage } from "../core/app.js";
 import { getClient } from "../core/supabase-client.js";
 import { loadRecordingCatalog,loadRecordingPeriods,submitWasteLog } from "../services/waste-service.js";
 import { localBusinessDate,scheduledPeriods,periodLabels } from "../utils/recording.js";
 import { createWasteEntry } from "../components/waste-entry.js";
-import { renderPeriodStatus } from "../components/period-status.js";
+import { renderPeriodStatus } from "../components/period-status.js?v=3";
 
 const $=id=>document.getElementById(id);
 const form=$("waste-form"),status=$("record-status"),locationSelect=$("record-location"),date=$("record-date"),period=$("record-period"),hint=$("schedule-hint"),zero=$("zero-waste"),rows=$("waste-rows"),itemArea=$("item-area"),receipt=$("record-receipt");
@@ -31,7 +32,7 @@ function updateHint(){
  const p=periods.find(p=>p.period===period.value);const loc=selection();
  if(!p||!loc)return;
  const late=date.value<localBusinessDate(loc.timezone);
- hint.textContent="Scheduled checkpoint: "+p.time.slice(0,5)+" local time. "+(late?"Late entry: the currently configured schedule is used for this past date. ":"")+"Submit after the buffet period ends.";
+ hint.textContent="Scheduled checkpoint: "+formatCheckpoint(p.time)+" local time. "+(late?"Late entry: the currently configured schedule is used for this past date. ":"")+"Submit after the buffet period ends.";
 }
 async function refreshPeriods(){
  const serial=++requestId;loading=true;periods=[];period.replaceChildren(new Option("Loading…",""));hint.textContent="";$("period-status").replaceChildren();updateControls();
@@ -46,7 +47,7 @@ async function refreshPeriods(){
   renderPeriodStatus($("period-status"),periods,data.logs,loc.timezone);
   rememberSelection();
   period.replaceChildren(new Option("Select period…",""));
-  for(const p of periods){const option=new Option(periodLabels[p.period]+" · "+p.time.slice(0,5)+(p.submitted?" · Submitted":""),p.period);option.disabled=p.submitted;period.add(option);}
+  for(const p of periods){const option=new Option(periodLabels[p.period]+" · "+formatCheckpoint(p.time)+(p.submitted?" · Submitted":""),p.period);option.disabled=p.submitted;period.add(option);}
   if(!data.schedule)hint.textContent="No weekly schedule configured for this day. Ask the administrator to set it up.";
   else if(!periods.length)hint.textContent="No buffet recordings scheduled for this date.";
   else if(periods.every(p=>p.submitted))hint.textContent="All scheduled periods have already been submitted.";

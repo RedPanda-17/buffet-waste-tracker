@@ -1,4 +1,5 @@
-import {trafficLabels,shortageLabels,periodLabels,unitLabel,formatSubmitted} from "../utils/history.js";
+import {formatCheckpoint} from "../utils/time-display.js";
+import {trafficLabels,shortageLabels,periodLabels,unitLabel,formatSubmitted} from "../utils/history.js?v=3";
 function node(tag,text,cls){const el=document.createElement(tag);if(text!==undefined)el.textContent=String(text);if(cls)el.className=cls;return el;}
 function grid(values){const dl=node("dl",undefined,"detail-grid");for(const [key,value] of values){const box=node("div");box.append(node("dt",key),node("dd",value??"—"));dl.append(box);}return dl;}
 export function itemTable(entries,zero){
@@ -21,7 +22,7 @@ export function renderLogDetail(container,log,{allowCorrection,onCorrect,onClose
   const actions=node("div",undefined,"history-actions");
   if(allowCorrection){const b=node("button","Correct submission","button primary");b.type="button";b.addEventListener("click",onCorrect);actions.append(b);}
   const close=node("button","Close","button");close.type="button";close.addEventListener("click",onClose);actions.append(close);head.append(title,actions);
-  container.append(head,grid([["Submitted (location time)",formatSubmitted(log.submitted_at,log.timezone_snapshot)],["Scheduled checkpoint",log.checkpoint_at_snapshot?.slice(0,5)+" local"],["Buffet mode",log.buffet_mode_snapshot==="all_day"?"All-day buffet":"Lunch and dinner"],["Submission reference",log.id],["Submitted by (UID)",log.submitted_by||"Account removed"]]),observations(log,log.waste_entries),node("h3","Correction history"));
+  container.append(head,grid([["Submitted (location time)",formatSubmitted(log.submitted_at,log.timezone_snapshot)],["Scheduled checkpoint",formatCheckpoint(log.checkpoint_at_snapshot)+" local"],["Buffet mode",log.buffet_mode_snapshot==="all_day"?"All-day buffet":"Lunch and dinner"],["Submission reference",log.id],["Submitted by (UID)",log.submitted_by||"Account removed"]]),observations(log,log.waste_entries),node("h3","Correction history"));
   if(!log.correction_history.length)container.append(node("p","No corrections recorded.","muted"));
   for(const audit of log.correction_history){
     const details=node("details",undefined,"audit-details");details.append(node("summary",formatSubmitted(audit.changed_at,log.timezone_snapshot)+" · "+audit.correction_reason),node("p","Corrected by: "+(audit.changed_by||"Account removed"),"muted"));

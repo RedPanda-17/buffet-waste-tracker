@@ -7,6 +7,6 @@ export function canCorrect(access,log) {
 }
 export function formatSubmitted(timestamp,timezone) {
   if(!timestamp)return "—";
-  try{return new Intl.DateTimeFormat("en-US",{timeZone:timezone,dateStyle:"medium",timeStyle:"short"}).format(new Date(timestamp));}
+  try{return new Intl.DateTimeFormat("en-US",{timeZone:timezone,dateStyle:"medium",timeStyle:"short",hour12:true}).format(new Date(timestamp));}
   catch{return timestamp;}
 }

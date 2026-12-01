@@ -1,4 +1,5 @@
-import {trafficLabels,periodLabels,formatSubmitted} from "../utils/history.js";
+import {formatCheckpoint} from "../utils/time-display.js";
+import {trafficLabels,periodLabels,formatSubmitted} from "../utils/history.js?v=3";
 const number=new Intl.NumberFormat("en-US",{maximumFractionDigits:2});
 const fmt=n=>number.format(n);
 const pct=(n,d)=>d?Math.round(n/d*100)+"%":"—";
@@ -32,7 +33,7 @@ export function renderToday(summary,container,groups){
   else if(g.closed)section.append(el("p","Closed today.","muted"));
   for(const p of g.rows){
    const row=el("div",undefined,"today-row "+(p.log?"saved":p.due?"due":""));
-   const detail=el("div");detail.append(el("strong",periodLabels[p.period]+" · "+(p.log?(p.log.zero_waste?"Submitted — zero waste":"Submitted"):p.due?"Checkpoint passed — not submitted":"Upcoming")),el("div",(p.log?formatSubmitted(p.log.submitted_at,g.location.timezone):"Checkpoint "+p.time.slice(0,5)+" local")+(!p.scheduled?" · Previously scheduled":""),"muted"));
+   const detail=el("div");detail.append(el("strong",periodLabels[p.period]+" · "+(p.log?(p.log.zero_waste?"Submitted — zero waste":"Submitted"):p.due?"Checkpoint passed — not submitted":"Upcoming")),el("div",(p.log?formatSubmitted(p.log.submitted_at,g.location.timezone):"Checkpoint "+formatCheckpoint(p.time)+" local")+(!p.scheduled?" · Previously scheduled":""),"muted"));
    row.append(detail,p.log?link("View log","./history.html?log="+encodeURIComponent(p.log.id)):link("Record","./record.html?location="+encodeURIComponent(g.location.id)+"&date="+encodeURIComponent(g.date)));
    section.append(row);
   }

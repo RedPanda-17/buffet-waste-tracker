@@ -3,10 +3,10 @@ import { getClient } from "../core/supabase-client.js";
 import { getVerifiedContext } from "../core/auth.js";
 import { loadRecordingCatalog } from "../services/waste-service.js";
 import { loadHistoryLocations,loadHistory,loadLogDetail,correctWasteLog } from "../services/history-service.js";
-import { periodLabels,formatSubmitted,canCorrect } from "../utils/history.js";
+import { periodLabels,formatSubmitted,canCorrect } from "../utils/history.js?v=3";
 import { localBusinessDate } from "../utils/recording.js";
 import { periodCsv,itemCsv,downloadCsv } from "../utils/csv-export.js";
-import { renderLogDetail } from "../components/history-detail.js";
+import { renderLogDetail } from "../components/history-detail.js?v=3";
 import { buildCorrectionEditor } from "../components/correction-editor.js";
 
 const $=id=>document.getElementById(id);

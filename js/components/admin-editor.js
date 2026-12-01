@@ -1,4 +1,4 @@
-import { fieldOptions } from "./admin-config.js";
+import { fieldOptions } from "./admin-config.js?v=3";
 import { normalizeSchedule } from "../utils/schedules.js";
 
 export function buildEditor(container,section,data,original,prefill={}) {
