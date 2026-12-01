@@ -1,0 +1,58 @@
+-- Rollback-only correction integration checks.
+do $test$
+declare a uuid:=gen_random_uuid(); m uuid:=gen_random_uuid(); r uuid:=gen_random_uuid(); u uuid:=gen_random_uuid();
+ loc uuid; otherloc uuid; cat uuid; prod uuid; reason uuid; v_log uuid; v_other uuid; v_entry uuid; v_audit uuid; items jsonb; d date:=current_date-2; v_weekday int;
+begin
+begin
+ insert into auth.users(id,email_confirmed_at,is_anonymous) values(a,now(),false),(m,now(),false),(r,now(),false),(u,now(),false);
+ insert into public.study_admins(user_id) values(a);
+ insert into public.locations(name) values('TEST '||a) returning id into loc;
+ insert into public.locations(name) values('OTHER '||a) returning id into otherloc;
+ insert into public.location_memberships(location_id,user_id,role) values(loc,m,'manager'),(loc,r,'recorder');
+ insert into public.product_categories(name) values('TEST '||a) returning id into cat;
+ insert into public.products(category_id,name,unit,count_label) values(cat,'Chicken','count','pieces') returning id into prod;
+ insert into public.waste_reasons(name) values('TEST '||a) returning id into reason;
+ v_weekday:=extract(isodow from d);
+ insert into public.weekly_schedules(location_id,iso_weekday,buffet_mode,lunch_at,dinner_at) values(loc,v_weekday,'split','14:00','20:00'),(otherloc,v_weekday,'split','14:00','20:00');
+ perform set_config('request.jwt.claim.sub',a::text,true);
+ perform set_config('request.jwt.claims',json_build_object('sub',a,'role','authenticated')::text,true);
+ execute 'set local role authenticated';
+ items:=jsonb_build_array(jsonb_build_object('product_id',prod,'quantity',3,'unit','count','count_label','pieces','reason_id',reason));
+ v_log:=public.submit_waste_log(loc,d,'lunch','slower','no','Original',false,items);
+ v_other:=public.submit_waste_log(otherloc,d,'lunch','slower','no','Other',true,'[]');
+ select id into v_entry from public.waste_entries where log_id=v_log;
+ update public.products set name='Renamed product',unit='lb',count_label=null where id=prod;
+ perform set_config('request.jwt.claim.sub',m::text,true);
+ perform set_config('request.jwt.claims',json_build_object('sub',m,'role','authenticated')::text,true);
+ v_audit:=public.correct_waste_log(v_log,0,'busier','yes','Corrected',false,jsonb_build_array(jsonb_build_object('entry_id',v_entry,'quantity',4,'reason_id',reason)),'Counting mistake');
+ set constraints all immediate;
+ if not exists(select 1 from public.waste_entries where id=v_entry and quantity=4 and unit_snapshot='count' and product_name_snapshot='Chicken') then raise exception 'Original measurement snapshot lost'; end if;
+ if not exists(select 1 from public.correction_history where id=v_audit and changed_by=m and before_values#>>'{entries,0,quantity}'='3' and after_values#>>'{entries,0,quantity}'='4') then raise exception 'Audit not preserved'; end if;
+ if not exists(select 1 from public.waste_logs where id=v_log and submitted_by=a and business_date=d and period='lunch') then raise exception 'Original identity changed'; end if;
+ set constraints all deferred;
+ begin perform public.correct_waste_log(v_log,0,'busier','yes','Stale',true,'[]','Stale'); raise exception 'Stale edit allowed'; exception when serialization_failure then null; end;
+ begin perform public.correct_waste_log(v_log,1,'busier','yes','Bad',false,jsonb_build_array(jsonb_build_object('entry_id',v_entry,'quantity',1.5,'reason_id',reason)),'Bad count'); raise exception 'Invalid count allowed'; exception when check_violation then null; end;
+ if not exists(select 1 from public.waste_logs where id=v_log and period_notes='Corrected') then raise exception 'Failed edit partially saved'; end if;
+ begin perform public.correct_waste_log(v_other,0,'busier','yes','Wrong location',true,'[]','Wrong'); raise exception 'Cross-location edit allowed'; exception when insufficient_privilege then null; end;
+ begin perform public.correct_waste_log(v_log,1,'busier','yes','Corrected',false,jsonb_build_array(jsonb_build_object('entry_id',v_entry,'quantity',4,'reason_id',reason)),'No changes'); raise exception 'No-op correction allowed'; exception when check_violation then null; end;
+ perform public.correct_waste_log(v_log,1,'busier','yes','No waste',true,'[]','Wrong item recorded');
+ set constraints all immediate;
+ if exists(select 1 from public.waste_entries where log_id=v_log) or not exists(select 1 from public.waste_logs where id=v_log and zero_waste) then raise exception 'Zero correction failed'; end if;
+ set constraints all deferred;
+ perform public.correct_waste_log(v_log,2,'busier','yes','Weight correction',false,jsonb_build_array(jsonb_build_object('product_id',prod,'quantity',1.5,'unit','lb')),'Added missing product');
+ set constraints all immediate;
+ if (select count(*) from public.correction_history where log_id=v_log)<>3 then raise exception 'Audit count wrong'; end if;
+ if not exists(select 1 from public.waste_entries where log_id=v_log and unit_snapshot='lb' and quantity=1.5) then raise exception 'New line failed'; end if;
+ perform set_config('request.jwt.claim.sub',r::text,true);
+ perform set_config('request.jwt.claims',json_build_object('sub',r,'role','authenticated')::text,true);
+ begin perform public.correct_waste_log(v_log,3,'slower','no','Recorder',true,'[]','Unauthorized'); raise exception 'Recorder edit allowed'; exception when insufficient_privilege then null; end;
+ perform set_config('request.jwt.claim.sub',u::text,true);
+ perform set_config('request.jwt.claims',json_build_object('sub',u,'role','authenticated')::text,true);
+ begin perform public.correct_waste_log(v_log,3,'slower','no','Unassigned',true,'[]','Unauthorized'); raise exception 'Unassigned edit allowed'; exception when insufficient_privilege then null; end;
+ execute 'reset role'; execute 'set local role anon';
+ begin perform public.correct_waste_log(v_log,3,'slower','no','Anonymous',true,'[]','Unauthorized'); raise exception 'Anonymous edit allowed'; exception when insufficient_privilege then null; end;
+ execute 'reset role'; raise exception using errcode='ZB004',message='Rollback fixtures';
+exception when sqlstate 'ZB004' then null;
+end;
+end $test$;
+select 'PASS: manager correction, historical unit preservation, before/after audit, stale and invalid correction rejection, rollback, zero conversion, new item, location isolation and unauthorized denial; fixtures rolled back' as result;
