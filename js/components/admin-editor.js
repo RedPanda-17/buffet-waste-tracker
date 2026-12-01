@@ -1,0 +1,59 @@
+import { fieldOptions } from "./admin-config.js";
+import { normalizeSchedule } from "../utils/schedules.js";
+
+export function buildEditor(container,section,data,original,prefill={}) {
+  container.replaceChildren();
+  const controls={};
+  for(const field of section.fields) {
+    const label=document.createElement("label");
+    const caption=document.createElement("span"); caption.textContent=field.label;
+    const input=document.createElement(field.type==="select"?"select":"input");
+    input.name=field.name; input.id="edit-"+field.name;
+    if(field.type==="select") {
+      const placeholder=new Option("Select…","");input.add(placeholder);
+      for(const opt of fieldOptions(field,data,original))input.add(new Option(opt.label,opt.value));
+    } else input.type=field.type;
+    const value=original?.[field.name]??prefill[field.name]??field.default??"";
+    if(field.type==="checkbox") {input.checked=value===true;label.className="check-field";label.append(input,caption);}
+    else {
+      input.value=field.type==="time"?String(value).slice(0,5):String(value);
+      input.required=true;
+      if(field.type==="number"){input.min=String(field.min??0);input.max=String(field.max??9999);input.step="1";}
+      if(field.max&&field.type==="text")input.maxLength=field.max;
+      label.append(caption,input);
+    }
+    if(original&&field.key)input.disabled=true;
+    controls[field.name]={input,label,field};
+    container.append(label);
+  }
+  function toggle(name,show) {
+    if(!controls[name])return;
+    controls[name].label.hidden=!show;
+    controls[name].input.disabled=!show;
+    controls[name].input.required=show;
+  }
+  function sync() {
+    if(controls.unit)toggle("count_label",controls.unit.input.value==="count");
+    if(controls.buffet_mode) {
+      const mode=controls.buffet_mode.input.value;
+      toggle("lunch_at",mode!=="closed");toggle("dinner_at",mode!=="closed");toggle("midday_at",mode==="all_day");
+    }
+  }
+  controls.unit?.input.addEventListener("change",sync);
+  controls.buffet_mode?.input.addEventListener("change",sync);
+  sync();
+  return controls;
+}
+export function editorValues(controls) {
+  const result={};
+  for(const [key,{input,field}] of Object.entries(controls)){
+    const value=field.type==="checkbox"?input.checked:input.value.trim();
+    if(field.type!=="checkbox" && !input.disabled && !value)throw new Error("Enter "+field.label+".");
+    result[key]=field.type==="number"||field.number?Number(value):value;
+  }
+  if("unit" in result)result.count_label=result.unit==="count"?result.count_label:null;
+  if("buffet_mode" in result)Object.assign(result,normalizeSchedule(result.buffet_mode,result.lunch_at,result.midday_at,result.dinner_at));
+  if(result.user_id&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(result.user_id))throw new Error("Enter a valid Supabase User UID.");
+  if(result.timezone){try{new Intl.DateTimeFormat("en-US",{timeZone:result.timezone});}catch{throw new Error("Enter a valid IANA time zone, such as America/Chicago.");}}
+  return result;
+}

@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="./css/global.css">
   <link rel="stylesheet" href="./css/components.css">
   <link rel="stylesheet" href="./css/pages.css">
+  <link rel="stylesheet" href="./css/admin.css">
   <script type="module" src="./js/pages/admin.js"></script>
 </head>
 <body data-page="admin">
@@ -16,7 +17,25 @@
   <header id="app-navigation" class="app-header"><a href="./index.html">Buffet Waste Tracker</a></header>
   <section id="auth-gate" class="page-container" aria-live="polite"><div class="panel"><h1>Checking access</h1><p id="gate-message">Verifying your session and permissions…</p><a class="button" href="./index.html" id="gate-login" hidden>Return to sign in</a><button class="button" id="gate-signout" hidden>Sign out</button><noscript><p>JavaScript is required to access this application.</p></noscript></div></section>
   <main id="main" class="page-container" hidden>
-    <header class="page-heading"><p class="eyebrow">Configuration</p><h1>Administration</h1><p class="lead">Manage study settings without editing application code.</p></header><div class="settings-grid"><section class="panel"><h2>Locations</h2><p class="muted">Configure research locations and time zones.</p><button class="button" disabled>Manage</button></section><section class="panel"><h2>Product catalog</h2><p class="muted">Manage categories, products and measurement units.</p><button class="button" disabled>Manage</button></section><section class="panel"><h2>Weekly schedules</h2><p class="muted">Set lunch, midday and dinner checkpoints by weekday.</p><button class="button" disabled>Manage</button></section><section class="panel"><h2>Schedule exceptions</h2><p class="muted">Adjust holiday hours, closures and special events.</p><button class="button" disabled>Manage</button></section><section class="panel"><h2>Waste reasons</h2><p class="muted">Manage consistent reason codes.</p><button class="button" disabled>Manage</button></section><section class="panel"><h2>User access</h2><p class="muted">Assign authorized users to locations and roles.</p><button class="button" disabled>Manage</button></section></div>
+    <header class="page-heading">
+      <p class="eyebrow">Configuration</p><h1>Administration</h1>
+      <p class="lead">Set up locations, buffet schedules, products and user access for the study.</p>
+    </header>
+    <p class="notice">Start with locations and categories, then configure products, waste reasons and each location's weekly schedule. Deactivate records rather than deleting them.</p>
+    <nav id="settings-nav" class="settings-nav" aria-label="Administration sections"></nav>
+    <p id="admin-status" class="notice" role="status" aria-live="polite">Loading configuration…</p>
+    <section class="panel" id="settings-panel" aria-labelledby="settings-title">
+      <div class="settings-heading"><div><h2 id="settings-title">Configuration</h2><p id="settings-description" class="muted"></p></div><button type="button" id="settings-add" class="button primary" disabled>Add new</button></div>
+      <div id="settings-filter"></div>
+      <div id="settings-list"></div>
+    </section>
+    <section class="panel" id="settings-editor" hidden aria-labelledby="editor-title">
+      <h2 id="editor-title">Edit configuration</h2>
+      <form id="settings-form" method="post">
+        <fieldset id="editor-fields"></fieldset>
+        <div class="editor-actions"><button type="submit" class="button primary" id="editor-save">Save</button><button type="button" class="button" id="editor-cancel">Cancel</button></div>
+      </form>
+    </section>
   </main>
   <footer class="app-footer">Buffet Waste Tracker · Research prototype · Data entry not yet enabled</footer>
 </body>

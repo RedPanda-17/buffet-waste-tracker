@@ -1,0 +1,15 @@
+.settings-nav { display:flex; flex-wrap:wrap; gap:.5rem; }
+.settings-nav button[aria-current="true"] { background:var(--primary); color:white; border-color:var(--primary); }
+.settings-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.75rem; }
+.settings-heading h2 { font-size:1.25rem; }
+.editor-actions { display:flex; flex-wrap:wrap; gap:.65rem; }
+#settings-form fieldset { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:.5rem 1rem; }
+#settings-form label { align-content:start; }
+#settings-form label.check-field { display:flex; align-items:center; gap:.5rem; min-height:44px; }
+#settings-form input[type=checkbox] { width:1.2rem; height:1.2rem; }
+#settings-filter { margin-top:1rem; max-width:360px; }
+#settings-list .button { min-height:36px; padding:.35rem .7rem; }
+.status-pill { font-size:.8rem; padding:.15rem .5rem; border-radius:1rem; background:var(--accent); color:var(--primary-dark); }
+.status-pill.inactive { background:var(--bg); color:var(--muted); }
+#admin-status[data-error="true"] { background:#fbeae8; color:#8a2920; }
+.settings-help { font-size:.85rem; color:var(--muted); margin-top:.3rem; }

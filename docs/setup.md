@@ -12,3 +12,6 @@ Clone the repository, run `python -m http.server 8000` in its root and open http
 6. Test sign-in, sign-out, unassigned-user denial, recorder/manager page restrictions and cross-location data access before real use.
 
 No browser registration or direct write access is implemented. Password recovery/account provisioning is manual in this milestone. The official browser SDK is loaded from a fixed CDN version (2.120.0); no npm dependency installation is required. Do not commit real data or export files.
+
+## Administration
+After sign-in, open Administration. Add a location, then product categories and products, waste reasons and all seven weekday schedules. A date exception replaces the normal weekday when active; deactivate it to revert. Create other user accounts in Supabase Auth, then assign their UID to a location as manager or recorder. Do not grant study admin in the frontend. No preset catalog or schedule is assumed. Check all settings with synthetic data before starting the study.

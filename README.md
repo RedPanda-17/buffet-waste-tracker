@@ -2,7 +2,7 @@
 
 Standalone buffet waste tracking application designed to collect historical waste data and operational observations for research and continuous improvement.
 
-**Current milestone: authentication frontend implemented; activation pending.** Login and page guards are in place. Configure the project publishable key, disable public sign-ups and provision a study administrator before testing sign-in. Data writes and feature controls remain disabled.
+**Current milestone: administration implemented.** Login and administrator access were verified by the study owner. Locations, categories, products, reasons, schedules, exceptions and location assignments are configurable; live administration testing is pending. Waste entry, reporting and exports remain disabled.
 
 ## Project layout
 
