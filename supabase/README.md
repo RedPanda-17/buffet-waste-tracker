@@ -1,3 +1,15 @@
-# Database foundation (planned)
+# Database foundation
 
-SQL migrations, synthetic seed data and database security tests belong here. No migration has been executed in this milestone. Keep restaurant records, credentials and real exports out of this public repository. All tables will require explicit access grants and RLS policies before use.
+The initial schema and security-hardening migrations were applied to the hosted project and are versioned under migrations/. Do not reapply them manually to that project.
+
+## Implemented
+- 11 public tables: locations, study_admins, location_memberships, product_categories, products, waste_reasons, weekly_schedules, schedule_exceptions, waste_logs, waste_entries, correction_history.
+- Explicit RLS on every table; no anonymous access. Authenticated users have read-only grants and membership-scoped policies. Study admins can read across locations. A signed-in user without an assignment sees no study records.
+- Unique location/date/period logs; weekly and exception schedule validation; positive quantities, whole counts, decimal weights; deferred zero-waste consistency rule.
+- Historical measurement, product and schedule snapshots; correction history structure.
+- Auto-RLS event trigger helper hardened without disabling the trigger.
+
+## Verification
+Run tests/foundation.sql with the database owner through the SQL editor or a privileged test connection. The script creates synthetic fixtures within a subtransaction and rolls them back, including temporary auth users. Do not run against the browser API. The hosted test passed on 2026-12-01. Security advisor returned no findings after hardening. Performance advisor noted unused indexes on the new empty tables; retain them for anticipated foreign-key and history queries and reassess after usage.
+
+No persistent seed data, auth users, locations, products, memberships or logs were created. The schema is ready for the next milestone: authentication, administrator bootstrap, approved catalog and schedule settings, atomic server-validated submissions and auditable corrections. Direct client writes must remain disabled until the corresponding authorization tests pass. No credentials, real restaurant records, or research exports belong in this public repository.

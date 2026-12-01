@@ -1,18 +1,21 @@
-# Draft data dictionary
+# Database data dictionary
 
-This is a proposed schema, not an implemented database.
+This describes the deployed database foundation. See the versioned SQL migrations for exact columns and constraints. No frontend writes are enabled.
 
 | Entity | Fields / intent |
 | --- | --- |
 | Location | Stable identifier, display name, timezone, active status |
+| Study admin | Authorized auth user with study-wide read access |
 | Membership | Authenticated user, location, authorized role |
 | Product category | Identifier, name, active status |
 | Product | Identifier, category, display name, default measurement unit and count label, active status |
-| Weekly schedule | Location, weekday, expected period, local checkpoint time |
-| Schedule exception | Location, business date, replacement periods/times |
+| Weekly schedule | Location, ISO weekday, buffet mode (split, all_day, closed), local checkpoint times |
+| Schedule exception | Location, business date, replacement mode and checkpoint times, explanation |
 | Waste reason | Identifier, neutral reason label, active status |
 | Waste log | Location, business date, period, schedule snapshot, submitted timestamp, submitter, traffic observation, shortage observation, period notes, zero-waste indicator |
 | Waste entry | Log identifier, product identity and unit snapshot, positive quantity, optional standardized reason |
 | Correction history | Log/entry reference, original and corrected values, reason, editor and timestamp |
 
 Measurements: lb and oz are weight units and can normalize to ounces. Counts require a defined portion (e.g. pieces or slices) and cannot be summed across dissimilar products or converted to weight without a validated conversion. Distinguish no waste, missing measurement and missing submission. Do not classify good/bad waste in the entry form. Product list, access model and reason options require confirmation before real data collection.
+
+Current access: only assigned active members or designated study administrators may read study records. The administrator list and location memberships are database-managed. All browser writes remain disabled. Product catalog, locations, schedules and users are intentionally unseeded. Product and reason names, category, count label and units are stored as entry snapshots; location name, timezone, buffet mode and checkpoint are stored on each log. Historical correction records have a schema but no write workflow yet.

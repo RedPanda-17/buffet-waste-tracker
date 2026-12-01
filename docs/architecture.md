@@ -1,6 +1,6 @@
 # Application architecture
 
-Status: architecture preview (0.1.0). No live database, authentication, data entry or export is enabled.
+Status: database foundation deployed. Frontend remains an architecture preview (0.1.0); authentication, data entry and export are not connected.
 
 ## Scope
 Independent buffet waste collection and historical records for a case study. Collect discarded buffet food only; exclude guest plate waste and other waste streams. No sales, guest counts, financial information, POS integration or embedded AI. Analysis and joining with internal reports occur separately.
@@ -13,11 +13,13 @@ Independent buffet waste collection and historical records for a case study. Col
 - js/components: shared UI behavior, beginning with navigation.
 - js/services: future database queries and submission operations. Keep database calls out of page controllers.
 - js/utils: pure validation, measurement, date and export helpers.
-- supabase: migrations, synthetic seeds and security tests (next milestone).
+- supabase: applied migrations and rollback-only security tests; no persistent seed data.
 - tests: Node built-in unit tests. No framework or dependencies yet.
 
-## Planned data model
+## Data model and remaining write workflow
 One log per location, business date and period (lunch, midday, dinner). A log contains operational observations and zero or more item entries. Record quantities in a product's configured unit (lb, oz, count with product-specific portion labels); retain measurement unit and product identity historically. Record explicit zero-waste submissions separately from missing submissions. Avoid mixed-unit totals. Midday is required only on scheduled all-day buffet dates. Store weekly schedules by location and weekday, exceptions by date and schedule snapshots with submitted logs. Keep corrections and submission attribution. Use location memberships and role-based RLS, explicit grants and no anonymous writes. Future atomic submission must validate all entries server-side, enforce unique period logs and prevent partial saves. Do not enable live entry until security tests pass.
 
 ## Conventions
 Use relative imports, no inline JavaScript or inline CSS, no hardcoded product/location/schedule records in code, no secrets in GitHub. UI preview is publicly readable and has no login or write functionality. Use only synthetic data until authorized for real records. Add dependencies only when needed and pin versions with lockfiles. Commit small coherent changes and update docs.
+
+Database foundation: 11 public tables, explicit RLS and SELECT-only grants for authenticated users. A global study admin is assigned via study_admins; location memberships authorize recorders and managers. Neither admin nor member can write directly through the browser yet. Schedule resolution, trusted snapshot generation, date validation, correction workflow, and secure atomic write endpoints remain next-stage tasks. A deferred database trigger enforces zero-waste/header consistency. See supabase/README.md for verification.
