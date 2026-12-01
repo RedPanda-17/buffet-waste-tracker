@@ -2,7 +2,7 @@
 
 Standalone buffet waste tracking application designed to collect historical waste data and operational observations for research and continuous improvement.
 
-**Current milestone: waste recording implemented.** Login and basic administration have been verified by the study owner. The recording form uses location-specific schedules and the atomic submission RPC. Live recording tests are pending. Historical reports and exports are not implemented yet.
+**Current milestone: history, CSV exports and audited corrections implemented.** Authentication, basic administration and regular/zero-waste submissions were verified live. Historical records and corrections await live testing. Dashboard remains unimplemented.
 
 ## Project layout
 

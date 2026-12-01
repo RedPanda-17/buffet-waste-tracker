@@ -1,4 +1,103 @@
 import { initializePage } from "../core/app.js";
+import { getClient } from "../core/supabase-client.js";
+import { getVerifiedContext } from "../core/auth.js";
+import { loadRecordingCatalog } from "../services/waste-service.js";
+import { loadHistoryLocations,loadHistory,loadLogDetail,correctWasteLog } from "../services/history-service.js";
+import { periodLabels,formatSubmitted,canCorrect } from "../utils/history.js";
+import { localBusinessDate } from "../utils/recording.js";
+import { periodCsv,itemCsv,downloadCsv } from "../utils/csv-export.js";
+import { renderLogDetail } from "../components/history-detail.js";
+import { buildCorrectionEditor } from "../components/correction-editor.js";
 
-initializePage("history");
-// Historical records: feature logic belongs here when implemented.
+const $=id=>document.getElementById(id);
+let client,context,logs=[],detail=null,editor=null,catalog=null,busy=false,detailVersion=0,filterVersion=0;
+const status=$("history-status"),detailPanel=$("history-detail"),editorPanel=$("history-editor"),filterFields=$("history-filter-fields");
+function msg(text,error=false){status.textContent=text;status.dataset.error=String(error);}
+function editMsg(text,error=false){$("correction-status").textContent=text;$("correction-status").dataset.error=String(error);}
+function filters(){return {location:$("history-location").value,from:$("history-from").value,to:$("history-to").value,period:$("history-period").value};}
+function renderList(){
+  const container=$("history-list");container.replaceChildren();
+  $("history-count").textContent=logs.length+" submission"+(logs.length===1?"":"s");
+  $("export-logs").disabled=!logs.length;$("export-items").disabled=!logs.length;
+  if(!logs.length){const p=document.createElement("p");p.className="empty";p.textContent="No submissions match these filters.";container.append(p);return;}
+  const wrap=document.createElement("div");wrap.className="table-wrap";
+  const table=document.createElement("table"),head=table.createTHead().insertRow();
+  for(const label of ["Business date","Location","Period","Item lines","Status","Submitted (local)","Action"]){const th=document.createElement("th");th.scope="col";th.textContent=label;head.append(th);}
+  const body=table.createTBody();
+  for(const log of logs){
+    const tr=body.insertRow();
+    for(const v of [log.business_date,log.location_name_snapshot,periodLabels[log.period],log.waste_entries.length,(log.zero_waste?"Zero waste":"Submitted")+(log.correction_history.length?" · Corrected":""),formatSubmitted(log.submitted_at,log.timezone_snapshot)])tr.insertCell().textContent=String(v);
+    const b=document.createElement("button");b.type="button";b.className="button";b.textContent="View";b.addEventListener("click",()=>{if(!busy)void openDetail(log.id);});tr.insertCell().append(b);
+  }
+  wrap.append(table);container.append(wrap);
+}
+async function refresh(){
+  const serial=++filterVersion;const f=filters();
+  $("export-logs").disabled=true;$("export-items").disabled=true;logs=[];renderList();msg("Loading submissions…");
+  if(f.from&&f.to&&f.from>f.to){msg("From date must not be after To date.",true);return;}
+  try{const data=await loadHistory(client,f);if(serial!==filterVersion)return;logs=data;renderList();msg("Showing saved submissions. Zero waste and missing submissions are not the same.");}
+  catch(error){if(serial===filterVersion)msg("Unable to load history: "+error.message,true);}
+}
+function closeEditor(){editorPanel.hidden=true;editor=null;$("correct-rows").replaceChildren();editMsg("");}
+function closeDetail(){if(busy)return;++detailVersion;closeEditor();detailPanel.hidden=true;detailPanel.replaceChildren();detail=null;}
+async function openDetail(id){
+  if(busy)return;
+  const serial=++detailVersion;closeEditor();detail=null;detailPanel.hidden=false;detailPanel.textContent="Loading submission…";
+  try{
+    const log=await loadLogDetail(client,id);if(serial!==detailVersion)return;
+    detail=log;renderLogDetail(detailPanel,log,{allowCorrection:canCorrect(context.access,log),onCorrect:()=>void openEditor(),onClose:closeDetail});
+    detailPanel.scrollIntoView({block:"nearest"});
+  }catch(error){if(serial===detailVersion){detailPanel.textContent=error.message;msg(error.message,true);}}
+}
+function syncEditor(){
+  if(!editor)return;const zero=$("correct-zero").checked;
+  $("correct-item-area").hidden=zero;editor.setZero(zero);
+  $("correct-add").disabled=zero||editor.count()>=200||!catalog?.products.length;
+}
+async function openEditor(){
+  if(!detail||busy)return;const target=detail;
+  try{
+    const current=await getVerifiedContext(client);if(!current||!canCorrect(current.access,target))throw new Error("You no longer have permission to correct this submission.");
+    catalog=await loadRecordingCatalog(client);if(detail!==target)return;
+    $("correct-traffic").value=target.traffic_observation;$("correct-shortage").value=target.shortage_observation;
+    $("correct-notes").value=target.period_notes;$("correct-zero").checked=target.zero_waste;$("correct-reason").value="";
+    editor=buildCorrectionEditor($("correct-rows"),target,catalog,syncEditor);syncEditor();editMsg("");editorPanel.hidden=false;editorPanel.scrollIntoView({block:"nearest"});
+  }catch(error){msg(error.message,true);}
+}
+$("correct-zero").addEventListener("change",syncEditor);
+$("correct-add").addEventListener("click",()=>editor?.addNew());
+$("correct-cancel").addEventListener("click",()=>{if(!busy)closeEditor();});
+$("correction-form").addEventListener("submit",async event=>{
+  event.preventDefault();if(busy||!editor||!detail)return;
+  let entries;
+  try{entries=$("correct-zero").checked?[]:editor.read();if(!$("correct-zero").checked&&!entries.length)throw new Error("Add an item or select zero waste.");if(!$("correct-notes").value.trim()||!$("correct-reason").value.trim())throw new Error("Enter observations and a correction reason.");}
+  catch(error){editMsg(error.message,true);return;}
+  const id=detail.id;const payload={p_log_id:id,p_expected_revision:detail.correction_history.length,p_traffic:$("correct-traffic").value,p_shortage:$("correct-shortage").value,p_notes:$("correct-notes").value.trim(),p_zero_waste:$("correct-zero").checked,p_entries:entries,p_reason:$("correct-reason").value.trim()};
+  busy=true;$("correction-fields").disabled=true;$("correct-save").disabled=true;$("correct-cancel").disabled=true;editMsg("Saving correction…");
+  let saved=false;
+  try{await correctWasteLog(client,payload);saved=true;closeEditor();}
+  catch(error){editMsg("Could not save: "+error.message,true);}
+  finally{busy=false;$("correction-fields").disabled=false;$("correct-save").disabled=false;$("correct-cancel").disabled=false;}
+  if(saved){await refresh();await openDetail(id);msg("Correction saved. The original and revised values are in the audit history.");}
+});
+$("history-filter").addEventListener("submit",event=>{event.preventDefault();if(!busy){closeDetail();void refresh();}});
+$("history-clear").addEventListener("click",()=>{if(busy)return;$("history-filter").reset();closeDetail();void refresh();});
+$("export-logs").addEventListener("click",()=>{if(logs.length)downloadCsv(periodCsv(logs),"buffet-waste-periods.csv");});
+$("export-items").addEventListener("click",()=>{if(logs.length)downloadCsv(itemCsv(logs),"buffet-waste-items.csv");});
+async function start(){
+  context=await initializePage("history");if(!context?.access.allowed)return;
+  try{
+    client=await getClient();const locations=await loadHistoryLocations(client);
+    for(const l of locations)$("history-location").add(new Option(l.name+(l.active?"":" (inactive)"),l.id));
+    const params=new URLSearchParams(location.search),linked=params.get("log");
+    if(linked&&/^[0-9a-f-]{36}$/i.test(linked)){
+      const log=await loadLogDetail(client,linked);$("history-location").value=log.location_id;$("history-from").value=log.business_date;$("history-to").value=log.business_date;
+    }else{
+      const timezone=Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const today=localBusinessDate(timezone);const startDate=new Date(today+"T12:00:00Z");startDate.setUTCDate(startDate.getUTCDate()-29);
+      $("history-from").value=startDate.toISOString().slice(0,10);$("history-to").value=today;
+    }
+    filterFields.disabled=false;await refresh();if(linked&&/^[0-9a-f-]{36}$/i.test(linked))await openDetail(linked);
+  }catch(error){filterFields.disabled=false;msg("Unable to load history: "+error.message,true);}
+}
+void start();

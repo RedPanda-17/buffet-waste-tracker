@@ -3,6 +3,7 @@ import { getClient } from "../core/supabase-client.js";
 import { loadRecordingCatalog,loadRecordingPeriods,submitWasteLog } from "../services/waste-service.js";
 import { localBusinessDate,scheduledPeriods,periodLabels } from "../utils/recording.js";
 import { createWasteEntry } from "../components/waste-entry.js";
+import { renderPeriodStatus } from "../components/period-status.js";
 
 const $=id=>document.getElementById(id);
 const form=$("waste-form"),status=$("record-status"),locationSelect=$("record-location"),date=$("record-date"),period=$("record-period"),hint=$("schedule-hint"),zero=$("zero-waste"),rows=$("waste-rows"),itemArea=$("item-area"),receipt=$("record-receipt");
@@ -10,6 +11,7 @@ const contextFields=$("record-context"),itemFields=$("record-items"),observation
 let client,catalog,entries=[],periods=[],loading=false,saving=false,requestId=0;
 function message(text,error=false){status.textContent=text;status.dataset.error=String(error);}
 function selection(){return catalog?.locations.find(l=>l.id===locationSelect.value);}
+function rememberSelection(){const url=new URL(window.location.href);if(locationSelect.value)url.searchParams.set("location",locationSelect.value);else url.searchParams.delete("location");if(date.value)url.searchParams.set("date",date.value);else url.searchParams.delete("date");window.history.replaceState(null,"",url);}
 function updateControls(){
  const ready=Boolean(periods.find(p=>p.period===period.value&&!p.submitted))&&!loading&&!saving;
  contextFields.disabled=!catalog||saving;
@@ -32,7 +34,7 @@ function updateHint(){
  hint.textContent="Scheduled checkpoint: "+p.time.slice(0,5)+" local time. "+(late?"Late entry: the currently configured schedule is used for this past date. ":"")+"Submit after the buffet period ends.";
 }
 async function refreshPeriods(){
- const serial=++requestId;loading=true;periods=[];period.replaceChildren(new Option("Loading…",""));hint.textContent="";updateControls();
+ const serial=++requestId;loading=true;periods=[];period.replaceChildren(new Option("Loading…",""));hint.textContent="";$("period-status").replaceChildren();updateControls();
  const loc=selection();
  try{
   if(!loc||!date.value){period.replaceChildren(new Option("Select location and date",""));return;}
@@ -41,6 +43,8 @@ async function refreshPeriods(){
   const data=await loadRecordingPeriods(client,loc.id,date.value);
   if(serial!==requestId)return;
   periods=scheduledPeriods(data.schedule,data.logs);
+  renderPeriodStatus($("period-status"),periods,data.logs,loc.timezone);
+  rememberSelection();
   period.replaceChildren(new Option("Select period…",""));
   for(const p of periods){const option=new Option(periodLabels[p.period]+" · "+p.time.slice(0,5)+(p.submitted?" · Submitted":""),p.period);option.disabled=p.submitted;period.add(option);}
   if(!data.schedule)hint.textContent="No weekly schedule configured for this day. Ask the administrator to set it up.";
@@ -73,7 +77,8 @@ form.addEventListener("submit",async event=>{
   const h=document.createElement("h2");h.textContent="Waste log saved";
   const text=document.createElement("p");text.textContent=selection().name+" · "+payload.p_business_date+" · "+periodLabels[p.period]+" · "+(payload.p_zero_waste?"Zero waste":items.length+" item entries");
   const ref=document.createElement("p");ref.className="muted";ref.textContent="Submission reference: "+id;
-  receipt.append(h,text,ref);receipt.hidden=false;receipt.scrollIntoView({block:"nearest"});
+  const link=document.createElement("a");link.className="button";link.href="./history.html?log="+encodeURIComponent(id);link.textContent="View saved submission";
+  receipt.append(h,text,ref,link);receipt.hidden=false;receipt.scrollIntoView({block:"nearest"});
   resetObservations();message("Submission saved successfully.");
   await refreshPeriods();
  }catch(error){message(saved?"Saved, but the schedule could not refresh. Reload before recording again.":"Could not save: "+error.message+" Your entries have been retained. If the connection was interrupted, check the period status before retrying.",true);}
@@ -86,8 +91,9 @@ async function start(){
   locationSelect.replaceChildren(new Option("Select location…",""));
   for(const loc of catalog.locations)locationSelect.add(new Option(loc.name,loc.id));
   if(!catalog.locations.length){message("No active locations are assigned to this account. Ask the study administrator.",true);return;}
-  if(catalog.locations.length===1)locationSelect.value=catalog.locations[0].id;
-  const loc=selection();if(loc){date.value=localBusinessDate(loc.timezone);date.max=date.value;}
+  const params=new URLSearchParams(window.location.search);const previous=params.get("location");
+  if(catalog.locations.some(l=>l.id===previous))locationSelect.value=previous;else if(catalog.locations.length===1)locationSelect.value=catalog.locations[0].id;
+  const loc=selection();if(loc){date.max=localBusinessDate(loc.timezone);const previousDate=params.get("date");date.value=previousDate&&/^\d{4}-\d{2}-\d{2}$/.test(previousDate)&&previousDate<=date.max?previousDate:date.max;}
   if(!catalog.products.length)message("No active products are configured. Only zero-waste submissions are available.",true);
   else message("Choose the location, date and buffet period to begin.");
   resetObservations();await refreshPeriods();

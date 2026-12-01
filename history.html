@@ -9,6 +9,8 @@
   <link rel="stylesheet" href="./css/global.css">
   <link rel="stylesheet" href="./css/components.css">
   <link rel="stylesheet" href="./css/pages.css">
+  <link rel="stylesheet" href="./css/record.css">
+  <link rel="stylesheet" href="./css/history.css">
   <script type="module" src="./js/pages/history.js"></script>
 </head>
 <body data-page="history">
@@ -16,8 +18,46 @@
   <header id="app-navigation" class="app-header"><a href="./index.html">Buffet Waste Tracker</a></header>
   <section id="auth-gate" class="page-container" aria-live="polite"><div class="panel"><h1>Checking access</h1><p id="gate-message">Verifying your session and permissions…</p><a class="button" href="./index.html" id="gate-login" hidden>Return to sign in</a><button class="button" id="gate-signout" hidden>Sign out</button><noscript><p>JavaScript is required to access this application.</p></noscript></div></section>
   <main id="main" class="page-container" hidden>
-    <header class="page-heading"><p class="eyebrow">Historical records</p><h1>Waste history</h1><p class="lead">Review submissions and export records for independent research.</p></header><section class="panel"><h2>Filters</h2><div class="field-grid"><label>Location<select disabled><option>All assigned locations</option></select></label><label>From<input type="date" disabled></label><label>To<input type="date" disabled></label><label>Period<select disabled><option>All periods</option></select></label></div><button class="button" disabled>Export CSV</button></section><section class="panel"><h2>Submissions</h2><div class="table-wrap"><table><thead><tr><th>Date</th><th>Location</th><th>Period</th><th>Items</th><th>Status</th></tr></thead><tbody><tr><td colspan="5" class="empty">Historical reporting is not implemented yet.</td></tr></tbody></table></div></section>
+    <header class="page-heading"><p class="eyebrow">Historical records</p><h1>Waste history</h1><p class="lead">Review completed buffet periods, correct errors and export research data.</p></header>
+    <p id="history-status" class="notice" role="status" aria-live="polite">Loading submissions…</p>
+    <section class="panel">
+      <h2>Filter submissions</h2>
+      <form id="history-filter" method="post">
+        <fieldset id="history-filter-fields" disabled>
+          <div class="field-grid">
+            <label>Location<select id="history-location"><option value="">All accessible locations</option></select></label>
+            <label>From<input id="history-from" type="date"></label>
+            <label>To<input id="history-to" type="date"></label>
+            <label>Period<select id="history-period"><option value="">All periods</option><option value="lunch">Lunch</option><option value="midday">Midday</option><option value="dinner">Dinner</option></select></label>
+          </div>
+          <div class="history-actions"><button class="button primary" type="submit">Apply filters</button><button class="button" type="button" id="history-clear">Clear filters</button></div>
+        </fieldset>
+      </form>
+    </section>
+    <section class="panel" aria-labelledby="submissions-title">
+      <div class="history-heading"><div><h2 id="submissions-title">Submissions</h2><p id="history-count" class="muted"></p></div><div class="history-actions"><button id="export-logs" class="button" type="button" disabled>Export period CSV</button><button id="export-items" class="button" type="button" disabled>Export item CSV</button></div></div>
+      <p class="muted">Exports contain the displayed filter results. The period file includes zero-waste submissions; the item file contains one row per wasted item. Join by Log ID in Excel.</p>
+      <div id="history-list"></div>
+    </section>
+    <section class="panel" id="history-detail" hidden aria-live="polite"></section>
+    <section class="panel" id="history-editor" hidden>
+      <h2>Correct submission</h2><p class="muted">Original location, business date, period and submission timestamp cannot change. Every saved correction keeps a before-and-after audit record.</p>
+      <form id="correction-form" method="post">
+        <fieldset id="correction-fields">
+          <div class="field-grid">
+            <label>Traffic<select id="correct-traffic" required><option value="slower">Slower than expected</option><option value="as_expected">As expected</option><option value="busier">Busier than expected</option><option value="unknown">Unknown</option></select></label>
+            <label>Shortages<select id="correct-shortage" required><option value="no">No</option><option value="yes">Yes</option><option value="unknown">Unknown</option></select></label>
+          </div>
+          <label>Period observations<textarea id="correct-notes" required rows="4" maxlength="5000"></textarea></label>
+          <label class="zero-check"><input id="correct-zero" type="checkbox"> No buffet waste</label>
+          <div id="correct-item-area"><div id="correct-rows"></div><button type="button" class="button" id="correct-add">+ Add item</button></div>
+          <label>Reason for correction<textarea id="correct-reason" required rows="3" maxlength="5000" placeholder="Explain what was incorrect and why it is being changed."></textarea></label>
+        </fieldset>
+        <div class="history-actions"><button id="correct-save" type="submit" class="button primary">Save correction</button><button id="correct-cancel" type="button" class="button">Cancel</button></div>
+        <p id="correction-status" role="status" aria-live="polite"></p>
+      </form>
+    </section>
   </main>
-  <footer class="app-footer">Buffet Waste Tracker · Research prototype · Data entry not yet enabled</footer>
+  <footer class="app-footer">Buffet Waste Tracker · Research prototype</footer>
 </body>
 </html>
