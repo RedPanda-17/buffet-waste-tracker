@@ -23,6 +23,14 @@
       <h2>Analysis filters</h2>
       <form id="dashboard-filter" method="post">
         <fieldset id="dashboard-filter-fields" disabled>
+          <div id="date-presets" class="date-presets">
+            <div class="date-preset-heading">
+              <span class="date-preset-title">Quick date range</span>
+              <label class="date-layout-label">Date selector style<select id="date-preset-layout"><option value="buttons">Buttons</option><option value="dropdown">Dropdown</option></select></label>
+            </div>
+            <div id="date-preset-buttons" class="date-preset-buttons" role="group" aria-label="Quick date ranges"></div>
+            <label id="date-preset-dropdown-wrap" class="date-preset-dropdown" hidden>Date range<select id="date-preset-dropdown"></select></label>
+          </div>
           <div class="field-grid">
             <label>Location<select id="dash-location"><option value="">All accessible locations</option></select></label>
             <label>From<input type="date" id="dash-from" required></label>

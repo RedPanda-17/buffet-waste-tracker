@@ -3,10 +3,11 @@ import {getClient} from "../core/supabase-client.js";
 import {loadHistoryLocations,loadHistory} from "../services/history-service.js";
 import {loadToday} from "../services/dashboard-service.js";
 import {localBusinessDate} from "../utils/recording.js";
+import {mountDatePresets} from "../components/date-presets.js";
 import {summarizeWaste} from "../utils/dashboard.js";
 import {renderToday,renderAnalysis,renderCountTrend} from "../components/dashboard-view.js";
 const $=id=>document.getElementById(id);
-let client,locations=[],summary=null,version=0;
+let client,locations=[],summary=null,version=0,dateSelector;
 function status(text,error=false){$("dashboard-status").textContent=text;$("dashboard-status").dataset.error=String(error);}
 function filters(){return {location:$("dash-location").value,from:$("dash-from").value,to:$("dash-to").value,period:$("dash-period").value};}
 function historyLink(f){const params=new URLSearchParams(f);$("dash-history").href="./history.html?"+params;}
@@ -33,9 +34,9 @@ async function start(){
   client=await getClient();locations=await loadHistoryLocations(client);
   for(const l of locations)$("dash-location").add(new Option(l.name+(l.active?"":" (inactive)"),l.id));
   const active=locations.filter(l=>l.active);if(active.length===1)$("dash-location").value=active[0].id;
-  const timezone=active.length===1?active[0].timezone:Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const today=localBusinessDate(timezone);const startDate=new Date(today+"T12:00:00Z");startDate.setUTCDate(startDate.getUTCDate()-29);
-  $("dash-from").value=startDate.toISOString().slice(0,10);$("dash-to").value=today;
+  const getToday=()=>localBusinessDate(locations.find(l=>l.id===$("dash-location").value)?.timezone||Intl.DateTimeFormat().resolvedOptions().timeZone);
+  dateSelector=mountDatePresets({container:$("date-presets"),from:$("dash-from"),to:$("dash-to"),getToday,onApply:()=>void refresh()});
+  $("dash-location").addEventListener("change",()=>dateSelector.recalculate());
   $("dashboard-filter-fields").disabled=false;await refresh();
  }catch(error){status("Unable to load dashboard: "+error.message,true);}
 }
