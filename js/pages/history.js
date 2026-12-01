@@ -95,7 +95,11 @@ async function start(){
     }else{
       const timezone=Intl.DateTimeFormat().resolvedOptions().timeZone;
       const today=localBusinessDate(timezone);const startDate=new Date(today+"T12:00:00Z");startDate.setUTCDate(startDate.getUTCDate()-29);
-      $("history-from").value=startDate.toISOString().slice(0,10);$("history-to").value=today;
+      const validDate=value=>/^\d{4}-\d{2}-\d{2}$/.test(value||"");
+      $("history-from").value=validDate(params.get("from"))?params.get("from"):startDate.toISOString().slice(0,10);
+      $("history-to").value=validDate(params.get("to"))?params.get("to"):today;
+      if(locations.some(l=>l.id===params.get("location")))$("history-location").value=params.get("location");
+      if(["lunch","midday","dinner"].includes(params.get("period")))$("history-period").value=params.get("period");
     }
     filterFields.disabled=false;await refresh();if(linked&&/^[0-9a-f-]{36}$/i.test(linked))await openDetail(linked);
   }catch(error){filterFields.disabled=false;msg("Unable to load history: "+error.message,true);}

@@ -1,4 +1,42 @@
-import { initializePage } from "../core/app.js";
-
-initializePage("dashboard");
-// Research overview: feature logic belongs here when implemented.
+import {initializePage} from "../core/app.js";
+import {getClient} from "../core/supabase-client.js";
+import {loadHistoryLocations,loadHistory} from "../services/history-service.js";
+import {loadToday} from "../services/dashboard-service.js";
+import {localBusinessDate} from "../utils/recording.js";
+import {summarizeWaste} from "../utils/dashboard.js";
+import {renderToday,renderAnalysis,renderCountTrend} from "../components/dashboard-view.js";
+const $=id=>document.getElementById(id);
+let client,locations=[],summary=null,version=0;
+function status(text,error=false){$("dashboard-status").textContent=text;$("dashboard-status").dataset.error=String(error);}
+function filters(){return {location:$("dash-location").value,from:$("dash-from").value,to:$("dash-to").value,period:$("dash-period").value};}
+function historyLink(f){const params=new URLSearchParams(f);$("dash-history").href="./history.html?"+params;}
+async function refresh(){
+ const serial=++version,f=filters();
+ $("analysis-content").hidden=true;summary=null;$("today-summary").replaceChildren();$("today-locations").textContent="Loading current schedules…";
+ status("Loading dashboard…");
+ if(!f.from||!f.to||f.from>f.to){status("Choose a valid date range.",true);$("today-locations").textContent="Apply a valid date range to refresh.";return;}
+ historyLink(f);
+ const selected=locations.filter(l=>!f.location||l.id===f.location);
+ const active=selected.filter(l=>l.active);
+ const [today,history]=await Promise.allSettled([loadToday(client,active),loadHistory(client,f)]);
+ if(serial!==version)return;
+ let errors=[];
+ if(today.status==="fulfilled")renderToday($("today-summary"),$("today-locations"),today.value);else{$("today-locations").textContent="Current schedule could not be loaded.";errors.push(today.reason.message);}
+ if(history.status==="fulfilled"){summary=summarizeWaste(history.value);renderAnalysis($,summary,history.value,f,f.location?selected[0]?.name:null);}else errors.push(history.reason.message);
+ status(errors.length?"Some dashboard data could not load: "+errors.join("; "):"Dashboard updated from saved records.",errors.length>0);
+}
+$("dashboard-filter").addEventListener("submit",e=>{e.preventDefault();void refresh();});
+$("trend-product").addEventListener("change",()=>{if(summary)renderCountTrend($("count-trend"),summary,$("trend-product").value);});
+async function start(){
+ const ctx=await initializePage("dashboard");if(!ctx?.access.allowed)return;
+ try{
+  client=await getClient();locations=await loadHistoryLocations(client);
+  for(const l of locations)$("dash-location").add(new Option(l.name+(l.active?"":" (inactive)"),l.id));
+  const active=locations.filter(l=>l.active);if(active.length===1)$("dash-location").value=active[0].id;
+  const timezone=active.length===1?active[0].timezone:Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const today=localBusinessDate(timezone);const startDate=new Date(today+"T12:00:00Z");startDate.setUTCDate(startDate.getUTCDate()-29);
+  $("dash-from").value=startDate.toISOString().slice(0,10);$("dash-to").value=today;
+  $("dashboard-filter-fields").disabled=false;await refresh();
+ }catch(error){status("Unable to load dashboard: "+error.message,true);}
+}
+void start();

@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="./css/global.css">
   <link rel="stylesheet" href="./css/components.css">
   <link rel="stylesheet" href="./css/pages.css">
+  <link rel="stylesheet" href="./css/dashboard.css">
   <script type="module" src="./js/pages/dashboard.js"></script>
 </head>
 <body data-page="dashboard">
@@ -16,8 +17,50 @@
   <header id="app-navigation" class="app-header"><a href="./index.html">Buffet Waste Tracker</a></header>
   <section id="auth-gate" class="page-container" aria-live="polite"><div class="panel"><h1>Checking access</h1><p id="gate-message">Verifying your session and permissions…</p><a class="button" href="./index.html" id="gate-login" hidden>Return to sign in</a><button class="button" id="gate-signout" hidden>Sign out</button><noscript><p>JavaScript is required to access this application.</p></noscript></div></section>
   <main id="main" class="page-container" hidden>
-    <header class="page-heading"><p class="eyebrow">Research workspace</p><h1>Dashboard</h1><p class="lead">Review waste activity and recording completeness over time.</p></header><div class="metric-grid"><section class="panel metric"><h2>Waste by weight</h2><strong>—</strong><p>Weight-based items only</p></section><section class="panel metric"><h2>Count-based waste</h2><strong>—</strong><p>Reported separately by product</p></section><section class="panel metric"><h2>Recording completeness</h2><strong>—</strong><p>Expected versus completed logs</p></section></div><section class="panel"><h2>Today's recording periods</h2><div class="periods"><span>Lunch</span><span>Midday (when scheduled)</span><span>Dinner</span></div><p class="muted">Periods will be loaded from the location's schedule.</p><a class="button primary" href="./record.html">View recording page</a></section><section class="panel"><h2>Waste trends</h2><p class="empty">Historical charts will appear after recording and reporting are implemented.</p></section>
+    <header class="page-heading"><p class="eyebrow">Research workspace</p><h1>Waste dashboard</h1><p class="lead">Monitor recording status, product waste and operational patterns.</p></header>
+    <p id="dashboard-status" class="notice" role="status" aria-live="polite">Loading dashboard…</p>
+    <section class="panel">
+      <h2>Analysis filters</h2>
+      <form id="dashboard-filter" method="post">
+        <fieldset id="dashboard-filter-fields" disabled>
+          <div class="field-grid">
+            <label>Location<select id="dash-location"><option value="">All accessible locations</option></select></label>
+            <label>From<input type="date" id="dash-from" required></label>
+            <label>To<input type="date" id="dash-to" required></label>
+            <label>Buffet period<select id="dash-period"><option value="">All periods</option><option value="lunch">Lunch</option><option value="midday">Midday</option><option value="dinner">Dinner</option></select></label>
+          </div>
+          <div class="dashboard-actions"><button class="button primary" type="submit">Apply filters</button><a id="dash-history" class="button" href="./history.html">View history</a></div>
+        </fieldset>
+      </form>
+    </section>
+    <section class="panel" aria-labelledby="today-title">
+      <div class="dash-heading"><div><p class="eyebrow">Current operations</p><h2 id="today-title">Today's recording status</h2></div><a class="button primary" href="./record.html">Record waste</a></div>
+      <p class="muted">Uses today's local schedule for active locations. Date and period filters do not affect this section.</p>
+      <div id="today-summary" class="today-summary"></div><div id="today-locations"></div>
+    </section>
+    <div id="analysis-content" hidden>
+      <div class="dash-heading"><h2>Recorded waste overview</h2><p id="dash-scope" class="muted"></p></div>
+      <div class="metric-grid dash-metrics">
+        <section class="panel metric"><h3>Weight-based waste</h3><strong id="metric-weight">—</strong><p>Recorded pounds and ounces normalized to lb</p></section>
+        <section class="panel metric"><h3>Submitted periods</h3><strong id="metric-logs">—</strong><p id="metric-zero-note">Includes zero-waste logs</p></section>
+        <section class="panel metric"><h3>Reported shortages</h3><strong id="metric-shortage">—</strong><p id="metric-shortage-note">Among periods with known responses</p></section>
+        <section class="panel metric"><h3>Count-based products</h3><strong id="metric-count-products">—</strong><p>Distinct product / count-unit combinations; quantities below</p></section>
+      </div>
+      <section class="panel"><h2>Weight trend by business date</h2><p class="muted">Only dates with submitted logs are shown. A day without a submission is not zero waste.</p><div id="weight-trend"></div></section>
+      <div class="dash-two">
+        <section class="panel"><h2>Weight-based waste by product</h2><p class="muted">Comparable weights, normalized to lb.</p><div id="weight-products"></div></section>
+        <section class="panel"><h2>Count-based waste by product</h2><p class="muted">Each product and count label is kept separate; no combined count total.</p><div id="count-products"></div></section>
+      </div>
+      <section class="panel"><div class="dash-heading"><h2>Count trend</h2><label>Product and count unit<select id="trend-product"></select></label></div><div id="count-trend"></div></section>
+      <section class="panel"><h2>Buffet period comparison</h2><p class="muted">Observed submissions only. Average recorded weight uses all submitted periods in that group, including zero-waste periods.</p><div id="period-comparison"></div></section>
+      <div class="dash-two">
+        <section class="panel"><h2>Traffic observations</h2><p class="muted">Number of submitted periods per response.</p><div id="traffic-breakdown"></div></section>
+        <section class="panel"><h2>Waste reasons</h2><p class="muted">Number of item lines by reason, not quantity or cost.</p><div id="reason-breakdown"></div></section>
+      </div>
+      <section class="panel"><h2>Recent operational observations</h2><p class="muted">Latest five submissions within your selected filters.</p><div id="recent-observations"></div></section>
+      <p class="muted">Research limitations: recorded waste only; no sales, guest counts or food cost are imported. Historical completeness is not calculated because past schedule versions are not yet retained. A shortage observation is a signal, not proof of a cause.</p>
+    </div>
   </main>
-  <footer class="app-footer">Buffet Waste Tracker · Research prototype · Data entry not yet enabled</footer>
+  <footer class="app-footer">Buffet Waste Tracker · Research prototype</footer>
 </body>
 </html>
