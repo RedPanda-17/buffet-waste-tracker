@@ -1,6 +1,7 @@
+import {formatDate} from "../utils/date-display.js";
 import {summarizeToday} from "../utils/dashboard.js?v=4";
 import {formatCheckpoint} from "../utils/time-display.js";
-import {trafficLabels,periodLabels,formatSubmitted} from "../utils/history.js?v=3";
+import {trafficLabels,periodLabels,formatSubmitted} from "../utils/history.js?v=5";
 const number=new Intl.NumberFormat("en-US",{maximumFractionDigits:2});
 const fmt=n=>number.format(n);
 const pct=(n,d)=>d?Math.round(n/d*100)+"%":"—";
@@ -32,7 +33,7 @@ export function renderToday(summary,container,groups){
  }
  for(const g of groups){
   const section=el("div",undefined,"today-location");
-  section.append(el("h3",g.location.name+" · "+g.date),el("p",g.location.timezone+(g.override?" · Date-specific schedule":""),"muted"));
+  section.append(el("h3",g.location.name+" · "+formatDate(g.date)),el("p",g.location.timezone+(g.override?" · Date-specific schedule":""),"muted"));
   if(g.unconfigured)section.append(el("p","No schedule configured. Not treated as closed or missing waste.","notice"));
   else if(g.closed)section.append(el("p","Closed today.","muted"));
   for(const p of g.rows){
@@ -47,15 +48,15 @@ export function renderToday(summary,container,groups){
 export function renderCountTrend(container,summary,key){
  const product=summary.countProducts.find(p=>p.key===key);
  if(!product){empty(container,"No count-based waste recorded in this selection.");return;}
- bars(container,summary.days.map(d=>({name:d.date+" · "+d.logs+" log"+(d.logs===1?"":"s"),value:d.counts.get(key)||0})),product.unit);
+ bars(container,summary.days.map(d=>({name:formatDate(d.date)+" · "+d.logs+" log"+(d.logs===1?"":"s"),value:d.counts.get(key)||0})),product.unit);
 }
 export function renderAnalysis($,s,logs,filters,locationName){
- $("dash-scope").textContent=(locationName||"All accessible locations")+" · "+filters.from+" to "+filters.to+" · "+(periodLabels[filters.period]||"All periods");
+ $("dash-scope").textContent=(locationName||"All accessible locations")+" · "+formatDate(filters.from)+" to "+formatDate(filters.to)+" · "+(periodLabels[filters.period]||"All periods");
  $("metric-weight").textContent=s.logs?fmt(s.weightLb)+" lb":"—";
  $("metric-logs").textContent=fmt(s.logs);$("metric-zero-note").textContent=s.zero+" zero-waste submission"+(s.zero===1?"":"s");
  $("metric-shortage").textContent=pct(s.shortages.yes,s.shortages.yes+s.shortages.no);$("metric-shortage-note").textContent=s.shortages.yes+" yes / "+(s.shortages.yes+s.shortages.no)+" known responses · "+s.shortages.unknown+" unknown";
  $("metric-count-products").textContent=fmt(s.countProducts.length);
- bars($("weight-trend"),s.days.map(d=>({name:d.date+" · "+d.logs+" log"+(d.logs===1?"":"s"),value:d.weightLb})),"lb");
+ bars($("weight-trend"),s.days.map(d=>({name:formatDate(d.date)+" · "+d.logs+" log"+(d.logs===1?"":"s"),value:d.weightLb})),"lb");
  bars($("weight-products"),s.weightProducts.map(p=>({name:p.name+" · "+p.category,value:p.quantity})),"lb");
  table($("count-products"),["Product","Category","Quantity","Count unit"],s.countProducts.map(p=>[p.name,p.category,fmt(p.quantity),p.unit]));
  const select=$("trend-product");const previous=select.value;select.replaceChildren();
@@ -69,7 +70,7 @@ export function renderAnalysis($,s,logs,filters,locationName){
  if(!logs.length)empty(recent,"No observations in this date range.");
  for(const log of logs.slice(0,5)){
   const item=el("div",undefined,"dash-observation");
-  item.append(el("h3",log.location_name_snapshot+" · "+periodLabels[log.period]+" · "+log.business_date),el("div",trafficLabels[log.traffic_observation]+" · Shortages: "+log.shortage_observation+" · "+(log.zero_waste?"Zero waste":log.waste_entries.length+" item lines"),"muted"),el("p",log.period_notes),link("View submission","./history.html?log="+encodeURIComponent(log.id)));
+  item.append(el("h3",log.location_name_snapshot+" · "+periodLabels[log.period]+" · "+formatDate(log.business_date)),el("div",trafficLabels[log.traffic_observation]+" · Shortages: "+log.shortage_observation+" · "+(log.zero_waste?"Zero waste":log.waste_entries.length+" item lines"),"muted"),el("p",log.period_notes),link("View submission","./history.html?log="+encodeURIComponent(log.id)));
   recent.append(item);
  }
  $("analysis-content").hidden=false;

@@ -1,10 +1,11 @@
+import {formatDate} from "../utils/date-display.js";
 import {formatCheckpoint} from "../utils/time-display.js";
 import { initializePage } from "../core/app.js";
 import { getClient } from "../core/supabase-client.js";
 import { loadRecordingCatalog,loadRecordingPeriods,submitWasteLog } from "../services/waste-service.js";
 import { localBusinessDate,scheduledPeriods,periodLabels } from "../utils/recording.js";
 import { createWasteEntry } from "../components/waste-entry.js";
-import { renderPeriodStatus } from "../components/period-status.js?v=3";
+import { renderPeriodStatus } from "../components/period-status.js?v=5";
 
 const $=id=>document.getElementById(id);
 const form=$("waste-form"),status=$("record-status"),locationSelect=$("record-location"),date=$("record-date"),period=$("record-period"),hint=$("schedule-hint"),zero=$("zero-waste"),rows=$("waste-rows"),itemArea=$("item-area"),receipt=$("record-receipt");
@@ -76,7 +77,7 @@ form.addEventListener("submit",async event=>{
   const id=await submitWasteLog(client,payload);saved=true;
   receipt.replaceChildren();
   const h=document.createElement("h2");h.textContent="Waste log saved";
-  const text=document.createElement("p");text.textContent=selection().name+" · "+payload.p_business_date+" · "+periodLabels[p.period]+" · "+(payload.p_zero_waste?"Zero waste":items.length+" item entries");
+  const text=document.createElement("p");text.textContent=selection().name+" · "+formatDate(payload.p_business_date)+" · "+periodLabels[p.period]+" · "+(payload.p_zero_waste?"Zero waste":items.length+" item entries");
   const ref=document.createElement("p");ref.className="muted";ref.textContent="Submission reference: "+id;
   const link=document.createElement("a");link.className="button";link.href="./history.html?log="+encodeURIComponent(id);link.textContent="View saved submission";
   receipt.append(h,text,ref,link);receipt.hidden=false;receipt.scrollIntoView({block:"nearest"});

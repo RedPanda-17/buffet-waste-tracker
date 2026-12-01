@@ -1,5 +1,6 @@
+import {formatDate} from "../utils/date-display.js";
 import {formatCheckpoint} from "../utils/time-display.js";
-import {trafficLabels,shortageLabels,periodLabels,unitLabel,formatSubmitted} from "../utils/history.js?v=3";
+import {trafficLabels,shortageLabels,periodLabels,unitLabel,formatSubmitted} from "../utils/history.js?v=5";
 function node(tag,text,cls){const el=document.createElement(tag);if(text!==undefined)el.textContent=String(text);if(cls)el.className=cls;return el;}
 function grid(values){const dl=node("dl",undefined,"detail-grid");for(const [key,value] of values){const box=node("div");box.append(node("dt",key),node("dd",value??"—"));dl.append(box);}return dl;}
 export function itemTable(entries,zero){
@@ -18,7 +19,7 @@ function observations(log,entries){
 export function renderLogDetail(container,log,{allowCorrection,onCorrect,onClose}){
   container.replaceChildren();
   const head=node("div",undefined,"history-heading");
-  const title=node("div");title.append(node("h2",log.location_name_snapshot+" · "+periodLabels[log.period]),node("p",log.business_date,"muted"));
+  const title=node("div");title.append(node("h2",log.location_name_snapshot+" · "+periodLabels[log.period]),node("p",formatDate(log.business_date),"muted"));
   const actions=node("div",undefined,"history-actions");
   if(allowCorrection){const b=node("button","Correct submission","button primary");b.type="button";b.addEventListener("click",onCorrect);actions.append(b);}
   const close=node("button","Close","button");close.type="button";close.addEventListener("click",onClose);actions.append(close);head.append(title,actions);

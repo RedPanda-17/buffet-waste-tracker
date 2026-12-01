@@ -1,5 +1,5 @@
 import {formatCheckpoint} from "../utils/time-display.js";
-import {periodLabels,formatSubmitted} from "../utils/history.js?v=3";
+import {periodLabels,formatSubmitted} from "../utils/history.js?v=5";
 export function renderPeriodStatus(container,periods,logs,timezone){
   container.replaceChildren();
   const list=[...periods];

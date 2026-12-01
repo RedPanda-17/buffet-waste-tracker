@@ -1,8 +1,8 @@
 import { initializePage } from "../core/app.js";
 import { getClient } from "../core/supabase-client.js";
 import { loadConfiguration,saveConfiguration } from "../services/admin-service.js";
-import { sections } from "../components/admin-config.js?v=3";
-import { buildEditor,editorValues } from "../components/admin-editor.js?v=3";
+import { sections } from "../components/admin-config.js?v=5";
+import { buildEditor,editorValues } from "../components/admin-editor.js?v=5";
 
 const byId=id=>document.getElementById(id);
 const nav=byId("settings-nav"),status=byId("admin-status"),list=byId("settings-list"),filter=byId("settings-filter"),editor=byId("settings-editor"),form=byId("settings-form"),add=byId("settings-add"),save=byId("editor-save"),cancel=byId("editor-cancel"),fields=byId("editor-fields");

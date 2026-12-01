@@ -1,12 +1,13 @@
+import {formatDate} from "../utils/date-display.js";
 import { initializePage } from "../core/app.js";
 import { getClient } from "../core/supabase-client.js";
 import { getVerifiedContext } from "../core/auth.js";
 import { loadRecordingCatalog } from "../services/waste-service.js";
 import { loadHistoryLocations,loadHistory,loadLogDetail,correctWasteLog } from "../services/history-service.js";
-import { periodLabels,formatSubmitted,canCorrect } from "../utils/history.js?v=3";
+import { periodLabels,formatSubmitted,canCorrect } from "../utils/history.js?v=5";
 import { localBusinessDate } from "../utils/recording.js";
 import { periodCsv,itemCsv,downloadCsv } from "../utils/csv-export.js";
-import { renderLogDetail } from "../components/history-detail.js?v=3";
+import { renderLogDetail } from "../components/history-detail.js?v=5";
 import { buildCorrectionEditor } from "../components/correction-editor.js";
 
 const $=id=>document.getElementById(id);
@@ -26,7 +27,7 @@ function renderList(){
   const body=table.createTBody();
   for(const log of logs){
     const tr=body.insertRow();
-    for(const v of [log.business_date,log.location_name_snapshot,periodLabels[log.period],log.waste_entries.length,(log.zero_waste?"Zero waste":"Submitted")+(log.correction_history.length?" · Corrected":""),formatSubmitted(log.submitted_at,log.timezone_snapshot)])tr.insertCell().textContent=String(v);
+    for(const v of [formatDate(log.business_date),log.location_name_snapshot,periodLabels[log.period],log.waste_entries.length,(log.zero_waste?"Zero waste":"Submitted")+(log.correction_history.length?" · Corrected":""),formatSubmitted(log.submitted_at,log.timezone_snapshot)])tr.insertCell().textContent=String(v);
     const b=document.createElement("button");b.type="button";b.className="button";b.textContent="View";b.addEventListener("click",()=>{if(!busy)void openDetail(log.id);});tr.insertCell().append(b);
   }
   wrap.append(table);container.append(wrap);

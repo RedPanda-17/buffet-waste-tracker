@@ -5,7 +5,7 @@ import {loadToday} from "../services/dashboard-service.js";
 import {localBusinessDate} from "../utils/recording.js";
 import {mountDatePresets} from "../components/date-presets.js?v=2";
 import {summarizeWaste} from "../utils/dashboard.js?v=4";
-import {renderToday,renderAnalysis,renderCountTrend} from "../components/dashboard-view.js?v=4";
+import {renderToday,renderAnalysis,renderCountTrend} from "../components/dashboard-view.js?v=5";
 const $=id=>document.getElementById(id);
 let client,locations=[],summary=null,version=0,dateSelector;
 function status(text,error=false){$("dashboard-status").textContent=text;$("dashboard-status").dataset.error=String(error);}
