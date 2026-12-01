@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; connect-src 'self' https://naeqwzjnanypxneacmzg.supabase.co wss://naeqwzjnanypxneacmzg.supabase.co https://cdn.jsdelivr.net; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'">
   <title>Waste history | Buffet Waste Tracker</title>
   <link rel="stylesheet" href="./css/variables.css">
   <link rel="stylesheet" href="./css/global.css">
@@ -13,9 +14,10 @@
 <body data-page="history">
   <a class="skip-link" href="#main">Skip to content</a>
   <header id="app-navigation" class="app-header"><a href="./index.html">Buffet Waste Tracker</a></header>
-  <main id="main" class="page-container">
-    <header class="page-heading"><p class="eyebrow">Historical records</p><h1>Waste history</h1><p class="lead">Review submissions and export records for independent research.</p></header><section class="panel"><h2>Filters</h2><div class="field-grid"><label>Location<select disabled><option>All assigned locations</option></select></label><label>From<input type="date" disabled></label><label>To<input type="date" disabled></label><label>Period<select disabled><option>All periods</option></select></label></div><button class="button" disabled>Export CSV</button></section><section class="panel"><h2>Submissions</h2><div class="table-wrap"><table><thead><tr><th>Date</th><th>Location</th><th>Period</th><th>Items</th><th>Status</th></tr></thead><tbody><tr><td colspan="5" class="empty">No database connection yet.</td></tr></tbody></table></div></section>
+  <section id="auth-gate" class="page-container" aria-live="polite"><div class="panel"><h1>Checking access</h1><p id="gate-message">Verifying your session and permissions…</p><a class="button" href="./index.html" id="gate-login" hidden>Return to sign in</a><button class="button" id="gate-signout" hidden>Sign out</button><noscript><p>JavaScript is required to access this application.</p></noscript></div></section>
+  <main id="main" class="page-container" hidden>
+    <header class="page-heading"><p class="eyebrow">Historical records</p><h1>Waste history</h1><p class="lead">Review submissions and export records for independent research.</p></header><section class="panel"><h2>Filters</h2><div class="field-grid"><label>Location<select disabled><option>All assigned locations</option></select></label><label>From<input type="date" disabled></label><label>To<input type="date" disabled></label><label>Period<select disabled><option>All periods</option></select></label></div><button class="button" disabled>Export CSV</button></section><section class="panel"><h2>Submissions</h2><div class="table-wrap"><table><thead><tr><th>Date</th><th>Location</th><th>Period</th><th>Items</th><th>Status</th></tr></thead><tbody><tr><td colspan="5" class="empty">Historical reporting is not implemented yet.</td></tr></tbody></table></div></section>
   </main>
-  <footer class="app-footer">Buffet Waste Tracker · Architecture preview · No live data</footer>
+  <footer class="app-footer">Buffet Waste Tracker · Research prototype · Data entry not yet enabled</footer>
 </body>
 </html>

@@ -20,3 +20,9 @@ table { width: 100%; border-collapse: collapse; text-align: left; font-size: .9r
 th, td { padding: .8rem .65rem; border-bottom: 1px solid var(--border); white-space: nowrap; }
 th { color: var(--muted); font-size: .8rem; }
 .empty { color: var(--muted); padding: 1.25rem .65rem; text-align: center; white-space: normal; }
+
+[hidden] { display: none !important; }
+fieldset { border: 0; padding: 0; margin: 1.25rem 0 .5rem; min-width: 0; }
+#login-form .button { width: 100%; }
+.account-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+#auth-gate .button { margin-right: .5rem; }

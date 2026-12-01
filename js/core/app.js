@@ -1,5 +1,73 @@
 import { renderNavigation } from "../components/navigation.js";
+import { getClient } from "./supabase-client.js";
+import { getVerifiedContext, signOut } from "./auth.js";
+import { canOpenPage } from "../utils/access.js";
 
-export function initializePage(page) {
-  renderNavigation(document.querySelector("#app-navigation"), page);
+export async function initializePage(page) {
+  const main = document.querySelector("#main");
+  const gate = document.querySelector("#auth-gate");
+  const message = document.querySelector("#gate-message");
+  const login = document.querySelector("#gate-login");
+  const signout = document.querySelector("#gate-signout");
+  const header = document.querySelector("#app-navigation");
+  let client;
+  let pending = false;
+  let context = null;
+  function lock(reason) {
+    main.hidden = true;
+    gate.hidden = false;
+    message.textContent = reason;
+    login.hidden = false;
+    signout.hidden = !client;
+    renderNavigation(header, page, null);
+  }
+  async function logout() {
+    lock("Signing out…");
+    try { await signOut(client); }
+    catch (error) { lock(error.message); }
+  }
+  signout.addEventListener("click", logout);
+  async function verify() {
+    if (pending) return null;
+    pending = true;
+    try {
+      context = await getVerifiedContext(client);
+      if (!context) {
+        lock("You need to sign in.");
+        location.replace("./index.html");
+        return null;
+      }
+      if (!canOpenPage(context.access, page)) {
+        lock(context.access.allowed ? "This page is restricted to study administrators." : "Your account has not been assigned to this study. Contact the study administrator.");
+        if (context.access.allowed) renderNavigation(header, page, context, logout);
+        return null;
+      }
+      renderNavigation(header, page, context, logout);
+      gate.hidden = true;
+      main.hidden = false;
+      return context;
+    } catch (error) {
+      lock(error.message || "Unable to verify access.");
+      return null;
+    } finally { pending = false; }
+  }
+  try {
+    client = await getClient();
+    client.auth.onAuthStateChange(event => {
+      if (event === "SIGNED_OUT") {
+        context = null;
+        lock("You have been signed out.");
+        location.replace("./index.html");
+      }
+    });
+    // Recheck privileges when returning to a tab or restoring a cached page.
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") void verify();
+    });
+    window.addEventListener("pageshow", event => { if (event.persisted) void verify(); });
+    return await verify();
+  } catch (error) {
+    lock(error.message || "Application connection unavailable.");
+    return null;
+  }
 }

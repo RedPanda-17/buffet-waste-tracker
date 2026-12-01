@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; connect-src 'self' https://naeqwzjnanypxneacmzg.supabase.co wss://naeqwzjnanypxneacmzg.supabase.co https://cdn.jsdelivr.net; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'">
   <title>Dashboard | Buffet Waste Tracker</title>
   <link rel="stylesheet" href="./css/variables.css">
   <link rel="stylesheet" href="./css/global.css">
@@ -13,9 +14,10 @@
 <body data-page="dashboard">
   <a class="skip-link" href="#main">Skip to content</a>
   <header id="app-navigation" class="app-header"><a href="./index.html">Buffet Waste Tracker</a></header>
-  <main id="main" class="page-container">
-    <header class="page-heading"><p class="eyebrow">Research workspace</p><h1>Dashboard</h1><p class="lead">Review waste activity and recording completeness over time.</p></header><div class="metric-grid"><section class="panel metric"><h2>Waste by weight</h2><strong>—</strong><p>Weight-based items only</p></section><section class="panel metric"><h2>Count-based waste</h2><strong>—</strong><p>Reported separately by product</p></section><section class="panel metric"><h2>Recording completeness</h2><strong>—</strong><p>Expected versus completed logs</p></section></div><section class="panel"><h2>Today's recording periods</h2><div class="periods"><span>Lunch</span><span>Midday (when scheduled)</span><span>Dinner</span></div><p class="muted">Periods will be loaded from the location's schedule.</p><a class="button primary" href="./record.html">View recording page</a></section><section class="panel"><h2>Waste trends</h2><p class="empty">Historical charts will appear after the database is connected and records exist.</p></section>
+  <section id="auth-gate" class="page-container" aria-live="polite"><div class="panel"><h1>Checking access</h1><p id="gate-message">Verifying your session and permissions…</p><a class="button" href="./index.html" id="gate-login" hidden>Return to sign in</a><button class="button" id="gate-signout" hidden>Sign out</button><noscript><p>JavaScript is required to access this application.</p></noscript></div></section>
+  <main id="main" class="page-container" hidden>
+    <header class="page-heading"><p class="eyebrow">Research workspace</p><h1>Dashboard</h1><p class="lead">Review waste activity and recording completeness over time.</p></header><div class="metric-grid"><section class="panel metric"><h2>Waste by weight</h2><strong>—</strong><p>Weight-based items only</p></section><section class="panel metric"><h2>Count-based waste</h2><strong>—</strong><p>Reported separately by product</p></section><section class="panel metric"><h2>Recording completeness</h2><strong>—</strong><p>Expected versus completed logs</p></section></div><section class="panel"><h2>Today's recording periods</h2><div class="periods"><span>Lunch</span><span>Midday (when scheduled)</span><span>Dinner</span></div><p class="muted">Periods will be loaded from the location's schedule.</p><a class="button primary" href="./record.html">View recording page</a></section><section class="panel"><h2>Waste trends</h2><p class="empty">Historical charts will appear after recording and reporting are implemented.</p></section>
   </main>
-  <footer class="app-footer">Buffet Waste Tracker · Architecture preview · No live data</footer>
+  <footer class="app-footer">Buffet Waste Tracker · Research prototype · Data entry not yet enabled</footer>
 </body>
 </html>

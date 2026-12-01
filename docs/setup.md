@@ -1,8 +1,14 @@
-# Local preview
+# Application setup and authentication activation
 
-1. Clone the repository.
-2. From its root, run `python -m http.server 8000` (Python 3) and visit http://localhost:8000. Do not open pages as file:// URLs because browser module loading requires HTTP.
-3. Run `npm test` with Node 20+ to test measurement utilities.
-4. For GitHub Pages, select Settings > Pages > Deploy from a branch > main > /(root), then save. This is optional; the architecture milestone does not enable hosting automatically. All routes use relative URLs.
+## Local preview
+Clone the repository, run `python -m http.server 8000` in its root and open http://localhost:8000. Node 20+ runs `npm test`. Do not use file:// URLs. GitHub Pages is configured from main /(root); all routes are relative.
 
-No Supabase configuration or credentials are required for this static preview. Database access, login, redirects and authorization are intentionally not implemented yet. Do not enter actual research records in a public preview or commit exports to the repo.
+## Supabase activation
+1. Open the matching Supabase project. In Project Settings > API Keys, copy the **publishable** key (sb_publishable_...). Never use a secret key, service_role key, access token or database password.
+2. Replace REPLACE_WITH_SB_PUBLISHABLE_KEY in js/core/config.js with that publishable key. It is designed to be public; RLS protects data.
+3. In Authentication > Sign In / Providers, disable Allow new users to sign up and anonymous sign-ins. Keep email/password sign-in enabled. Confirm the site URL is the actual GitHub Pages site URL.
+4. In Authentication > Users, create a study account through the Dashboard with a strong unique password and an email address you control. Confirm that email only if verified. Do not put the password or email in repository files.
+5. Assign the exact verified account UUID to public.study_admins using the SQL editor or privileged backend. Do not add the first arbitrary account automatically.
+6. Test sign-in, sign-out, unassigned-user denial, recorder/manager page restrictions and cross-location data access before real use.
+
+No browser registration or direct write access is implemented. Password recovery/account provisioning is manual in this milestone. The official browser SDK is loaded from a fixed CDN version (2.120.0); no npm dependency installation is required. Do not commit real data or export files.

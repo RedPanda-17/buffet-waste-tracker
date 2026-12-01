@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; connect-src 'self' https://naeqwzjnanypxneacmzg.supabase.co wss://naeqwzjnanypxneacmzg.supabase.co https://cdn.jsdelivr.net; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'">
   <title>Administration | Buffet Waste Tracker</title>
   <link rel="stylesheet" href="./css/variables.css">
   <link rel="stylesheet" href="./css/global.css">
@@ -13,9 +14,10 @@
 <body data-page="admin">
   <a class="skip-link" href="#main">Skip to content</a>
   <header id="app-navigation" class="app-header"><a href="./index.html">Buffet Waste Tracker</a></header>
-  <main id="main" class="page-container">
+  <section id="auth-gate" class="page-container" aria-live="polite"><div class="panel"><h1>Checking access</h1><p id="gate-message">Verifying your session and permissions…</p><a class="button" href="./index.html" id="gate-login" hidden>Return to sign in</a><button class="button" id="gate-signout" hidden>Sign out</button><noscript><p>JavaScript is required to access this application.</p></noscript></div></section>
+  <main id="main" class="page-container" hidden>
     <header class="page-heading"><p class="eyebrow">Configuration</p><h1>Administration</h1><p class="lead">Manage study settings without editing application code.</p></header><div class="settings-grid"><section class="panel"><h2>Locations</h2><p class="muted">Configure research locations and time zones.</p><button class="button" disabled>Manage</button></section><section class="panel"><h2>Product catalog</h2><p class="muted">Manage categories, products and measurement units.</p><button class="button" disabled>Manage</button></section><section class="panel"><h2>Weekly schedules</h2><p class="muted">Set lunch, midday and dinner checkpoints by weekday.</p><button class="button" disabled>Manage</button></section><section class="panel"><h2>Schedule exceptions</h2><p class="muted">Adjust holiday hours, closures and special events.</p><button class="button" disabled>Manage</button></section><section class="panel"><h2>Waste reasons</h2><p class="muted">Manage consistent reason codes.</p><button class="button" disabled>Manage</button></section><section class="panel"><h2>User access</h2><p class="muted">Assign authorized users to locations and roles.</p><button class="button" disabled>Manage</button></section></div>
   </main>
-  <footer class="app-footer">Buffet Waste Tracker · Architecture preview · No live data</footer>
+  <footer class="app-footer">Buffet Waste Tracker · Research prototype · Data entry not yet enabled</footer>
 </body>
 </html>

@@ -1,6 +1,6 @@
 # Application architecture
 
-Status: database foundation deployed. Frontend remains an architecture preview (0.1.0); authentication, data entry and export are not connected.
+Status: database foundation deployed; authentication frontend implemented. Publishable-key configuration, account provisioning and live browser verification are pending. Data entry and export remain disabled.
 
 ## Scope
 Independent buffet waste collection and historical records for a case study. Collect discarded buffet food only; exclude guest plate waste and other waste streams. No sales, guest counts, financial information, POS integration or embedded AI. Analysis and joining with internal reports occur separately.
@@ -9,7 +9,7 @@ Independent buffet waste collection and historical records for a case study. Col
 - HTML: independent accessible pages, relative paths compatible with a project-site subdirectory.
 - CSS: design tokens, global styles, components and page layouts.
 - js/pages: page controllers; each page has its own entry module.
-- js/core: shared initialization; future configuration, authentication and client setup.
+- js/core: shared initialization, configuration, authenticated client and session verification.
 - js/components: shared UI behavior, beginning with navigation.
 - js/services: future database queries and submission operations. Keep database calls out of page controllers.
 - js/utils: pure validation, measurement, date and export helpers.
@@ -20,6 +20,8 @@ Independent buffet waste collection and historical records for a case study. Col
 One log per location, business date and period (lunch, midday, dinner). A log contains operational observations and zero or more item entries. Record quantities in a product's configured unit (lb, oz, count with product-specific portion labels); retain measurement unit and product identity historically. Record explicit zero-waste submissions separately from missing submissions. Avoid mixed-unit totals. Midday is required only on scheduled all-day buffet dates. Store weekly schedules by location and weekday, exceptions by date and schedule snapshots with submitted logs. Keep corrections and submission attribution. Use location memberships and role-based RLS, explicit grants and no anonymous writes. Future atomic submission must validate all entries server-side, enforce unique period logs and prevent partial saves. Do not enable live entry until security tests pass.
 
 ## Conventions
-Use relative imports, no inline JavaScript or inline CSS, no hardcoded product/location/schedule records in code, no secrets in GitHub. UI preview is publicly readable and has no login or write functionality. Use only synthetic data until authorized for real records. Add dependencies only when needed and pin versions with lockfiles. Commit small coherent changes and update docs.
+Use relative imports, no inline JavaScript or inline CSS, no hardcoded product/location/schedule records in code, no secrets in GitHub. HTML source remains publicly readable on GitHub Pages. Protected page content is hidden until session verification and database-managed membership checks succeed; RLS is the actual data boundary. No client write functionality yet. Use only synthetic data until authorized for real records. Add dependencies only when needed and pin versions with lockfiles. Commit small coherent changes and update docs.
 
 Database foundation: 11 public tables, explicit RLS and SELECT-only grants for authenticated users. A global study admin is assigned via study_admins; location memberships authorize recorders and managers. Neither admin nor member can write directly through the browser yet. Schedule resolution, trusted snapshot generation, date validation, correction workflow, and secure atomic write endpoints remain next-stage tasks. A deferred database trigger enforces zero-waste/header consistency. See supabase/README.md for verification.
+
+Authentication: email/password via a fixed Supabase SDK version, getUser verifies the session with the Auth server, then access-service.js reads the caller's study_admins and active location_memberships rows. UI guards are not a substitute for RLS. Study admins alone see administration. Unassigned users cannot access pages. No account self-registration flow, no secret keys and no automatic admin assignment. The publishable key is intentionally pending until retrieved from the project.
