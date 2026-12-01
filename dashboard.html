@@ -9,8 +9,8 @@
   <link rel="stylesheet" href="./css/global.css">
   <link rel="stylesheet" href="./css/components.css">
   <link rel="stylesheet" href="./css/pages.css">
-  <link rel="stylesheet" href="./css/dashboard.css">
-  <script type="module" src="./js/pages/dashboard.js"></script>
+  <link rel="stylesheet" href="./css/dashboard.css?v=2">
+  <script type="module" src="./js/pages/dashboard.js?v=2"></script>
 </head>
 <body data-page="dashboard">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -24,12 +24,17 @@
       <form id="dashboard-filter" method="post">
         <fieldset id="dashboard-filter-fields" disabled>
           <div id="date-presets" class="date-presets">
-            <div class="date-preset-heading">
-              <span class="date-preset-title">Quick date range</span>
-              <label class="date-layout-label">Date selector style<select id="date-preset-layout"><option value="buttons">Buttons</option><option value="dropdown">Dropdown</option></select></label>
+            <div class="date-preset-heading"><span class="date-preset-title">Quick date range</span></div>
+            <div id="date-preset-buttons" class="date-preset-buttons" role="group" aria-label="Quick date ranges">
+              <button type="button" class="button date-preset" data-preset="today" aria-pressed="false">Today</button>
+              <button type="button" class="button date-preset" data-preset="yesterday" aria-pressed="false">Yesterday</button>
+              <button type="button" class="button date-preset" data-preset="this_week" aria-pressed="false">This Week</button>
+              <button type="button" class="button date-preset" data-preset="last_week" aria-pressed="false">Last Week</button>
+              <button type="button" class="button date-preset" data-preset="this_month" aria-pressed="false">This Month</button>
+              <button type="button" class="button date-preset" data-preset="last_month" aria-pressed="false">Last Month</button>
+              <button type="button" class="button date-preset" data-preset="last_30_days" aria-pressed="true">Last 30 Days</button>
+              <button type="button" class="button date-preset" data-preset="custom" aria-pressed="false">Custom</button>
             </div>
-            <div id="date-preset-buttons" class="date-preset-buttons" role="group" aria-label="Quick date ranges"></div>
-            <label id="date-preset-dropdown-wrap" class="date-preset-dropdown" hidden>Date range<select id="date-preset-dropdown"></select></label>
           </div>
           <div class="field-grid">
             <label>Location<select id="dash-location"><option value="">All accessible locations</option></select></label>

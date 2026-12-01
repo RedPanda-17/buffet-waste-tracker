@@ -3,7 +3,7 @@ import {getClient} from "../core/supabase-client.js";
 import {loadHistoryLocations,loadHistory} from "../services/history-service.js";
 import {loadToday} from "../services/dashboard-service.js";
 import {localBusinessDate} from "../utils/recording.js";
-import {mountDatePresets} from "../components/date-presets.js";
+import {mountDatePresets} from "../components/date-presets.js?v=2";
 import {summarizeWaste} from "../utils/dashboard.js";
 import {renderToday,renderAnalysis,renderCountTrend} from "../components/dashboard-view.js";
 const $=id=>document.getElementById(id);
