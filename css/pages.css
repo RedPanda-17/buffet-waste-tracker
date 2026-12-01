@@ -1,0 +1,13 @@
+.welcome { max-width: 650px; width: 100%; margin: 2rem auto; padding: clamp(1.5rem, 5vw, 3rem); }
+.page-heading { margin-bottom: .25rem; }
+.metric-grid, .settings-grid, .field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 1rem; }
+.metric strong { display: block; font-size: 2rem; letter-spacing: -.03em; }
+.metric p { color: var(--muted); font-size: .85rem; margin: 0; }
+.periods { display: flex; gap: .5rem; flex-wrap: wrap; margin: .75rem 0; }
+.periods span { border: 1px solid var(--border); padding: .5rem .75rem; border-radius: 8px; color: var(--muted); }
+@media (max-width: 600px) {
+  .nav-inner { align-items: flex-start; }
+  .nav-links { flex-basis: 100%; }
+  .nav-links a { padding: .5rem; }
+  .page-container { margin: 1rem auto; }
+}

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard | Buffet Waste Tracker</title>
+  <link rel="stylesheet" href="./css/variables.css">
+  <link rel="stylesheet" href="./css/global.css">
+  <link rel="stylesheet" href="./css/components.css">
+  <link rel="stylesheet" href="./css/pages.css">
+  <script type="module" src="./js/pages/dashboard.js"></script>
+</head>
+<body data-page="dashboard">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header id="app-navigation" class="app-header"><a href="./index.html">Buffet Waste Tracker</a></header>
+  <main id="main" class="page-container">
+    <header class="page-heading"><p class="eyebrow">Research workspace</p><h1>Dashboard</h1><p class="lead">Review waste activity and recording completeness over time.</p></header><div class="metric-grid"><section class="panel metric"><h2>Waste by weight</h2><strong>—</strong><p>Weight-based items only</p></section><section class="panel metric"><h2>Count-based waste</h2><strong>—</strong><p>Reported separately by product</p></section><section class="panel metric"><h2>Recording completeness</h2><strong>—</strong><p>Expected versus completed logs</p></section></div><section class="panel"><h2>Today's recording periods</h2><div class="periods"><span>Lunch</span><span>Midday (when scheduled)</span><span>Dinner</span></div><p class="muted">Periods will be loaded from the location's schedule.</p><a class="button primary" href="./record.html">View recording page</a></section><section class="panel"><h2>Waste trends</h2><p class="empty">Historical charts will appear after the database is connected and records exist.</p></section>
+  </main>
+  <footer class="app-footer">Buffet Waste Tracker · Architecture preview · No live data</footer>
+</body>
+</html>

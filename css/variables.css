@@ -1,0 +1,16 @@
+:root {
+  color-scheme: light;
+  --bg: #f4f6f4;
+  --surface: #fff;
+  --ink: #202b26;
+  --muted: #53655d;
+  --border: #d8e1db;
+  --primary: #245b46;
+  --primary-dark: #174431;
+  --accent: #e7f1eb;
+  --focus: #176c91;
+  --radius: 14px;
+  --shadow: 0 3px 14px rgb(24 48 36 / 5%);
+  --content-width: 1120px;
+  --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
