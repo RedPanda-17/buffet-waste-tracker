@@ -1,3 +1,4 @@
+import {summarizeToday} from "../utils/dashboard.js?v=4";
 import {formatCheckpoint} from "../utils/time-display.js";
 import {trafficLabels,periodLabels,formatSubmitted} from "../utils/history.js?v=3";
 const number=new Intl.NumberFormat("en-US",{maximumFractionDigits:2});
@@ -24,8 +25,11 @@ function bars(container,rows,unit=""){
 export function renderToday(summary,container,groups){
  summary.replaceChildren();container.replaceChildren();
  if(!groups.length){empty(container,"No active locations in this selection.");return;}
- const totals=groups.reduce((a,g)=>({scheduled:a.scheduled+g.scheduled,submitted:a.submitted+g.submitted,due:a.due+g.due,dueSubmitted:a.dueSubmitted+g.dueSubmitted,unconfigured:a.unconfigured+Number(g.unconfigured)}),{scheduled:0,submitted:0,due:0,dueSubmitted:0,unconfigured:0});
- for(const [label,value] of [["Scheduled today",totals.scheduled],["Submitted / scheduled",totals.submitted+" / "+totals.scheduled],["Due periods completed",totals.due?totals.dueSubmitted+" / "+totals.due+" ("+pct(totals.dueSubmitted,totals.due)+")":"None due yet"],["Locations without schedule",totals.unconfigured]]){const box=el("div",undefined,"today-stat");box.append(el("span",label,"muted"),el("strong",value));summary.append(box);}
+ const totals=summarizeToday(groups);
+ for(const [label,value,kind] of [["Scheduled",totals.scheduled,"scheduled"],["Submitted",totals.submitted,"submitted"],["Overdue",totals.overdue,"overdue"]]){
+  const box=el("div",undefined,"today-stat "+kind+(kind==="overdue"&&value>0?" has-overdue":""));
+  box.append(el("span",label,"muted"),el("strong",value));summary.append(box);
+ }
  for(const g of groups){
   const section=el("div",undefined,"today-location");
   section.append(el("h3",g.location.name+" · "+g.date),el("p",g.location.timezone+(g.override?" · Date-specific schedule":""),"muted"));
@@ -33,7 +37,7 @@ export function renderToday(summary,container,groups){
   else if(g.closed)section.append(el("p","Closed today.","muted"));
   for(const p of g.rows){
    const row=el("div",undefined,"today-row "+(p.log?"saved":p.due?"due":""));
-   const detail=el("div");detail.append(el("strong",periodLabels[p.period]+" · "+(p.log?(p.log.zero_waste?"Submitted — zero waste":"Submitted"):p.due?"Checkpoint passed — not submitted":"Upcoming")),el("div",(p.log?formatSubmitted(p.log.submitted_at,g.location.timezone):"Checkpoint "+formatCheckpoint(p.time)+" local")+(!p.scheduled?" · Previously scheduled":""),"muted"));
+   const detail=el("div");detail.append(el("strong",periodLabels[p.period]+" · "+(p.log?(p.log.zero_waste?"Submitted — zero waste":"Submitted"):p.due?"Overdue — not submitted":"Upcoming")),el("div",(p.log?formatSubmitted(p.log.submitted_at,g.location.timezone):"Checkpoint "+formatCheckpoint(p.time)+" local")+(!p.scheduled?" · Previously scheduled":""),"muted"));
    row.append(detail,p.log?link("View log","./history.html?log="+encodeURIComponent(p.log.id)):link("Record","./record.html?location="+encodeURIComponent(g.location.id)+"&date="+encodeURIComponent(g.date)));
    section.append(row);
   }

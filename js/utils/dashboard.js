@@ -43,3 +43,7 @@ export function todayStatus(schedule,logs,localTime){
 export function localClock(timezone,now=new Date()){
  return new Intl.DateTimeFormat("en-GB",{timeZone:timezone,hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(now);
 }
+
+export function summarizeToday(groups){
+ return groups.reduce((total,g)=>({scheduled:total.scheduled+g.scheduled,submitted:total.submitted+g.submitted,overdue:total.overdue+g.rows.filter(p=>p.scheduled&&p.due&&!p.log).length}),{scheduled:0,submitted:0,overdue:0});
+}

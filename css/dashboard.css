@@ -32,3 +32,7 @@
 .date-preset.button {padding:.42rem .8rem;min-height:40px;font-size:.85rem;white-space:nowrap;border-radius:7px;}
 .date-preset[aria-pressed="true"] {background:var(--primary);border-color:var(--primary);color:#fff;}
 @media(max-width:600px){.date-preset.button {flex:1 0 auto;min-height:44px;}}
+
+.today-stat.submitted strong {color:var(--primary);}
+.today-stat.has-overdue {background:#fff4db;}
+.today-stat.has-overdue strong {color:#8a4c08;}
