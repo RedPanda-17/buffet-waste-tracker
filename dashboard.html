@@ -9,8 +9,8 @@
   <link rel="stylesheet" href="./css/global.css">
   <link rel="stylesheet" href="./css/components.css">
   <link rel="stylesheet" href="./css/pages.css">
-  <link rel="stylesheet" href="./css/dashboard.css?v=8">
-  <script type="module" src="./js/pages/dashboard.js?v=8"></script>
+  <link rel="stylesheet" href="./css/dashboard.css?v=9">
+  <script type="module" src="./js/pages/dashboard.js?v=9"></script>
 </head>
 <body data-page="dashboard">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -75,9 +75,13 @@
           <div class="field-grid trend-controls">
             <label>Metric<select id="trend-metric"><option value="total">Total waste cost</option><option value="average" selected>Waste per buffet period</option><option value="quantity">Product quantity</option><option value="shortage">Shortage rate</option></select></label>
             <label>Product<select id="trend-product"><option value="">All products</option></select></label>
+            <label>Buffet periods<select id="trend-period"><option value="all">All periods combined</option><option value="compare">Compare lunch, midday &amp; dinner</option><option value="lunch">Lunch only</option><option value="midday">Midday only</option><option value="dinner">Dinner only</option></select></label>
             <label>Group data by<select id="trend-group"><option value="daily">Daily</option><option value="weekly" selected>Weekly</option><option value="monthly">Monthly</option></select></label>
           </div>
-          <div class="trend-highlight"><div><strong id="trend-latest">—</strong><p id="trend-latest-caption" class="muted"></p></div><p id="trend-change" class="muted"></p></div>
+          <p id="trend-period-scope" class="muted" hidden></p>
+          <div id="trend-highlight" class="trend-highlight"><div><strong id="trend-latest">—</strong><p id="trend-latest-caption" class="muted"></p></div><p id="trend-change" class="muted"></p></div>
+          <div id="trend-comparison" class="trend-comparison" hidden></div>
+          <div id="trend-legend" class="trend-legend" hidden></div>
           <div id="trend-chart" class="trend-chart"></div><p id="trend-point-detail" class="trend-point-detail" aria-live="polite"></p>
           <p id="trend-note" class="muted"></p>
           <details class="analysis-more" open><summary>Trend comparison table</summary><div id="trend-table" class="table-wrap trend-table"></div></details>

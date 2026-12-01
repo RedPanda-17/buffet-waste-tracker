@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {bucketKey,buildTrend,trendOptions} from "../js/utils/trend-analysis.js";
+import {bucketKey,buildTrend,trendOptions,buildTrendSeries,summarizeTrendSeries} from "../js/utils/trend-analysis.js";
 const rate={product_id:"p",unit:"lb",count_label:null,effective_from:"2026-09-01",unit_cost:2};
 const entry=(quantity,unit="lb",label=null)=>({product_id:"p",product_name_snapshot:"Example",quantity,unit_snapshot:unit,count_label_snapshot:label});
 const log=(date,entries,shortage="no")=>({business_date:date,waste_entries:entries,shortage_observation:shortage});
@@ -11,3 +11,24 @@ test("average includes all submitted periods",()=>{const s=buildTrend([log("2026
 test("unknown shortages excluded",()=>{const s=buildTrend([log("2026-09-01",[],"unknown"),log("2026-09-02",[],"yes"),log("2026-09-02",[],"no")],[],f,{metric:"shortage",product:"",group:"daily"});assert.deepEqual(s.rows.map(r=>r.value),[null,50,null]);});
 test("quantity never mixes incompatible units",()=>{const logs=[log("2026-09-01",[entry(16,"oz"),entry(2,"count","pieces"),entry(1)])];const options=trendOptions(logs,"quantity");assert.equal(options.length,2);assert.equal(buildTrend(logs,[],f,{metric:"quantity",product:"all_weight",group:"daily"}).rows[0].value,2);assert.equal(buildTrend(logs,[],f,{metric:"quantity",product:options.find(p=>p.unit==="pieces").value,group:"daily"}).rows[0].value,2);});
 test("unpriced bucket is a gap",()=>{assert.equal(buildTrend([log("2026-09-01",[entry(2)])],[],f,{metric:"total",product:"",group:"daily"}).rows[0].value,null);});
+
+test("period comparisons share buckets but not denominators",()=>{
+ const logs=[{...log("2026-09-01",[entry(3)]),period:"lunch"},{...log("2026-09-01",[]),period:"lunch"},{...log("2026-09-02",[entry(2)]),period:"midday"},{...log("2026-09-03",[entry(5)]),period:"dinner"}];
+ const opts={metric:"average",product:"",group:"daily"};
+ const series=buildTrendSeries(logs,[rate],f,opts,"compare");
+ assert.deepEqual(series.map(s=>s.rows.map(r=>r.value)),[[3,null,null],[null,4,null],[null,null,10]]);
+ assert.deepEqual(series.map(s=>summarizeTrendSeries(s,"average").value),[3,4,10]);
+ assert.equal(buildTrendSeries(logs,[rate],{...f,period:"midday"},opts,"compare").length,1);
+ assert.equal(buildTrendSeries(logs,[rate],f,opts,"midday")[0].id,"midday");
+});
+test("summary average is weighted by submitted logs, not bucket averages",()=>{
+ const logs=[{...log("2026-09-01",[entry(3)]),period:"midday"},{...log("2026-09-02",[entry(1)]),period:"midday"},{...log("2026-09-02",[]),period:"midday"}];
+ const [s]=buildTrendSeries(logs,[rate],f,{metric:"average",product:"",group:"daily"},"midday");
+ assert.equal(summarizeTrendSeries(s,"average").value,8/3);
+});
+test("missing rates and absent periods stay unavailable",()=>{
+ const logs=[{...log("2026-09-01",[entry(3)]),period:"midday"}];
+ const series=buildTrendSeries(logs,[],f,{metric:"average",product:"",group:"daily"},"compare");
+ assert.deepEqual(series.map(s=>summarizeTrendSeries(s,"average").value),[null,null,null]);
+ assert.equal(summarizeTrendSeries(series[1],"average").missing,1);
+});

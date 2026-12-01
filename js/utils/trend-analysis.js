@@ -46,3 +46,15 @@ export function buildTrend(logs,rates,filters,{metric,product,group}){
  const rows=[...buckets.values()].map(b=>({...b,value:!b.logs?null:metric==="shortage"?b.known?b.shortages/b.known*100:null:metric==="quantity"?b.quantity:b.missing?null:metric==="average"?b.cents/100/b.logs:b.cents/100}));
  return {rows,tooMany:false};
 }
+
+export const periodSeries=[{id:"lunch",label:"Lunch"},{id:"midday",label:"Midday"},{id:"dinner",label:"Dinner"}];
+export function buildTrendSeries(logs,rates,filters,options,period="all"){
+ const scope=filters.period||"";
+ const choices=scope?periodSeries.filter(p=>p.id===scope):period==="compare"?periodSeries:period==="all"?[{id:"all",label:"All periods"}]:periodSeries.filter(p=>p.id===period);
+ return choices.map(p=>({ ...p,...buildTrend(p.id==="all"?logs:logs.filter(l=>l.period===p.id),rates,filters,options)}));
+}
+export function summarizeTrendSeries(series,metric){
+ const rows=series.rows,logs=rows.reduce((sum,r)=>sum+r.logs,0),known=rows.reduce((sum,r)=>sum+r.known,0),shortages=rows.reduce((sum,r)=>sum+r.shortages,0),missing=rows.reduce((sum,r)=>sum+r.missing,0),cents=rows.reduce((sum,r)=>sum+r.cents,0),quantity=rows.reduce((sum,r)=>sum+r.quantity,0);
+ const value=!logs?null:metric==="shortage"?known?shortages/known*100:null:metric==="quantity"?quantity:missing?null:metric==="average"?cents/100/logs:cents/100;
+ return {logs,known,shortages,missing,cents,value};
+}

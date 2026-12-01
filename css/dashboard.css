@@ -87,3 +87,29 @@
 .trend-table {max-height:295px;overflow:auto;}
 .trend-table thead th {position:sticky;top:0;background:var(--surface);}
 #trend-note {font-size:.8rem;margin:0;}
+
+/* Shared chart scales with distinct color and line patterns. */
+.trend-series-all,.trend-series-lunch {--series-color:#245b46;}
+.trend-series-midday {--series-color:#9a5b16;}
+.trend-series-dinner {--series-color:#28618e;}
+.trend-line.trend-series-all,.trend-line.trend-series-lunch,.trend-line.trend-series-midday,.trend-line.trend-series-dinner {stroke:var(--series-color);}
+.trend-line.trend-series-midday {stroke-dasharray:7 4;}
+.trend-line.trend-series-dinner {stroke-dasharray:2 4;}
+.trend-point.trend-series-all,.trend-point.trend-series-lunch,.trend-point.trend-series-midday,.trend-point.trend-series-dinner {fill:var(--series-color);}
+.trend-guide {stroke:var(--muted);stroke-width:1;stroke-dasharray:3 4;pointer-events:none;}
+.trend-comparison {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem;}
+.trend-period-card {border:1px solid var(--border);border-top:3px solid var(--series-color);border-radius:8px;padding:.8rem;display:grid;gap:.3rem;min-width:0;}
+.trend-period-card strong {font-size:clamp(1.1rem,2.5vw,1.7rem);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+.trend-period-label {font-weight:650;color:var(--series-color);}
+.trend-period-card .muted {font-size:.78rem;}
+.trend-legend {display:flex;flex-wrap:wrap;gap:1rem;font-size:.85rem;}
+.trend-legend-item {display:flex;align-items:center;gap:.35rem;}
+.trend-swatch {display:inline-block;width:20px;border-top:3px solid var(--series-color);}
+.trend-series-midday .trend-swatch {border-top-style:dashed;}
+.trend-series-dinner .trend-swatch {border-top-style:dotted;}
+.trend-point-detail {display:flex;flex-wrap:wrap;gap:.3rem 1rem;}
+.trend-point-detail strong {flex-basis:100%;}
+.trend-point-detail span {font-weight:400;}
+.trend-controls {grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));}
+.trend-comparison[hidden],.trend-legend[hidden],.trend-highlight[hidden] {display:none;}
+@media(max-width:420px){.trend-period-card {padding:.5rem;}.trend-comparison {gap:.35rem;}}
