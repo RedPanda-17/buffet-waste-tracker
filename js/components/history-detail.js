@@ -1,19 +1,21 @@
 import {formatDate} from "../utils/date-display.js";
 import {formatCheckpoint} from "../utils/time-display.js";
 import {trafficLabels,shortageLabels,periodLabels,unitLabel,formatSubmitted} from "../utils/history.js?v=5";
+import {factorText} from "../utils/factors.js";
 function node(tag,text,cls){const el=document.createElement(tag);if(text!==undefined)el.textContent=String(text);if(cls)el.className=cls;return el;}
 function grid(values){const dl=node("dl",undefined,"detail-grid");for(const [key,value] of values){const box=node("div");box.append(node("dt",key),node("dd",value??"—"));dl.append(box);}return dl;}
 export function itemTable(entries,zero){
   if(zero)return node("p","No buffet waste was recorded.","notice");
   if(!entries?.length)return node("p","No item records available.","muted");
   const wrap=node("div",undefined,"table-wrap"),table=node("table"),head=table.createTHead().insertRow();
-  for(const title of ["Category","Product","Quantity","Unit","Reason"]){const th=node("th",title);th.scope="col";head.append(th);}
-  const body=table.createTBody();for(const e of entries){const tr=body.insertRow();for(const value of [e.category_name_snapshot,e.product_name_snapshot,e.quantity,unitLabel(e),e.reason_name_snapshot||"Not specified"])tr.append(node("td",value));}
+  const legacy=entries.some(e=>e.reason_name_snapshot);
+  for(const title of ["Category","Product","Quantity","Unit",...(legacy?["Legacy item reason"]:[])]){const th=node("th",title);th.scope="col";head.append(th);}
+  const body=table.createTBody();for(const e of entries){const tr=body.insertRow();for(const value of [e.category_name_snapshot,e.product_name_snapshot,e.quantity,unitLabel(e),...(legacy?[e.reason_name_snapshot||"—"]:[])])tr.append(node("td",value));}
   wrap.append(table);return wrap;
 }
 function observations(log,entries){
   const section=node("div");
-  section.append(grid([["Traffic",trafficLabels[log.traffic_observation]],["Shortages",shortageLabels[log.shortage_observation]],["Waste status",log.zero_waste?"Zero waste":"Items recorded"]]),node("h3","Period observations"),node("p",log.period_notes,"history-note"),itemTable(entries,log.zero_waste));
+  section.append(grid([["Traffic",trafficLabels[log.traffic_observation]],["Shortages",shortageLabels[log.shortage_observation]],["Waste status",log.zero_waste?"Zero waste":"Items recorded"]]),node("h3","Contributing factors"),node("p",factorText(log.period_factors),"muted"),node("h3","Period observations"),node("p",log.period_notes,"history-note"),itemTable(entries,log.zero_waste));
   return section;
 }
 export function renderLogDetail(container,log,{allowCorrection,onCorrect,onClose}){

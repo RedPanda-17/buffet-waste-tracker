@@ -29,5 +29,5 @@ export async function loadRecordingPeriods(client,locationId,date) {
   return {schedule:override||weekly,logs,override:Boolean(override)};
 }
 export async function submitWasteLog(client,payload) {
-  return result(client.rpc("submit_waste_log",payload));
+  return result(client.rpc("submit_waste_log_v2",payload));
 }

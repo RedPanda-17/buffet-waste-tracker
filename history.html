@@ -9,9 +9,9 @@
   <link rel="stylesheet" href="./css/global.css">
   <link rel="stylesheet" href="./css/components.css">
   <link rel="stylesheet" href="./css/pages.css">
-  <link rel="stylesheet" href="./css/record.css">
+  <link rel="stylesheet" href="./css/record.css?v=10">
   <link rel="stylesheet" href="./css/history.css">
-  <script type="module" src="./js/pages/history.js?v=5"></script>
+  <script type="module" src="./js/pages/history.js?v=10"></script>
 </head>
 <body data-page="history">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -48,6 +48,7 @@
             <label>Traffic<select id="correct-traffic" required><option value="slower">Slower than expected</option><option value="as_expected">As expected</option><option value="busier">Busier than expected</option><option value="unknown">Unknown</option></select></label>
             <label>Shortages<select id="correct-shortage" required><option value="no">No</option><option value="yes">Yes</option><option value="unknown">Unknown</option></select></label>
           </div>
+          <div class="factor-section"><h3>Contributing factors</h3><p class="muted">Select all observed factors; choose Unknown if uncertain. Historical factors are not inferred from old item reasons.</p><div id="correct-factors"></div></div>
           <label>Period observations<textarea id="correct-notes" required rows="4" maxlength="5000"></textarea></label>
           <label class="zero-check"><input id="correct-zero" type="checkbox"> No buffet waste</label>
           <div id="correct-item-area"><div id="correct-rows"></div><button type="button" class="button" id="correct-add">+ Add item</button></div>

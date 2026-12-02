@@ -2,15 +2,16 @@ import {formatDate} from "../utils/date-display.js";
 import {formatCheckpoint} from "../utils/time-display.js";
 import { initializePage } from "../core/app.js";
 import { getClient } from "../core/supabase-client.js";
-import { loadRecordingCatalog,loadRecordingPeriods,submitWasteLog } from "../services/waste-service.js";
+import { loadRecordingCatalog,loadRecordingPeriods,submitWasteLog } from "../services/waste-service.js?v=10";
 import { localBusinessDate,scheduledPeriods,periodLabels } from "../utils/recording.js";
-import { createWasteEntry } from "../components/waste-entry.js";
+import { createWasteEntry } from "../components/waste-entry.js?v=10";
 import { renderPeriodStatus } from "../components/period-status.js?v=5";
 
+import {mountFactorEditor} from "../components/factor-editor.js";
 const $=id=>document.getElementById(id);
 const form=$("waste-form"),status=$("record-status"),locationSelect=$("record-location"),date=$("record-date"),period=$("record-period"),hint=$("schedule-hint"),zero=$("zero-waste"),rows=$("waste-rows"),itemArea=$("item-area"),receipt=$("record-receipt");
 const contextFields=$("record-context"),itemFields=$("record-items"),observationFields=$("record-observations");
-let client,catalog,entries=[],periods=[],loading=false,saving=false,requestId=0;
+let client,catalog,factorEditor,entries=[],periods=[],loading=false,saving=false,requestId=0;
 function message(text,error=false){status.textContent=text;status.dataset.error=String(error);}
 function selection(){return catalog?.locations.find(l=>l.id===locationSelect.value);}
 function rememberSelection(){const url=new URL(window.location.href);if(locationSelect.value)url.searchParams.set("location",locationSelect.value);else url.searchParams.delete("location");if(date.value)url.searchParams.set("date",date.value);else url.searchParams.delete("date");window.history.replaceState(null,"",url);}
@@ -28,7 +29,7 @@ function addRow(){
  const entry=createWasteEntry(catalog,()=>{entries=entries.filter(x=>x!==entry);updateControls();});
  entries.push(entry);rows.append(entry.element);updateControls();
 }
-function resetObservations(){entries=[];rows.replaceChildren();zero.checked=false;$("traffic").value="";$("shortage").value="";$("period-notes").value="";if(catalog.products.length)addRow();}
+function resetObservations(){factorEditor=mountFactorEditor($("period-factors"),catalog);entries=[];rows.replaceChildren();zero.checked=false;$("traffic").value="";$("shortage").value="";$("period-notes").value="";if(catalog.products.length)addRow();}
 function updateHint(){
  const p=periods.find(p=>p.period===period.value);const loc=selection();
  if(!p||!loc)return;
@@ -70,7 +71,7 @@ form.addEventListener("submit",async event=>{
   if(!zero.checked&&!items.length)throw new Error("Add at least one waste item or select no buffet waste.");
   if(!$("period-notes").value.trim())throw new Error("Describe what happened during the buffet period.");
  }catch(error){message(error.message,true);return;}
- const payload={p_location_id:locationSelect.value,p_business_date:date.value,p_period:p.period,p_traffic:$("traffic").value,p_shortage:$("shortage").value,p_notes:$("period-notes").value.trim(),p_zero_waste:zero.checked,p_entries:items};
+ const payload={p_location_id:locationSelect.value,p_business_date:date.value,p_period:p.period,p_traffic:$("traffic").value,p_shortage:$("shortage").value,p_notes:$("period-notes").value.trim(),p_zero_waste:zero.checked,p_entries:items,p_factor_ids:factorEditor.read()};
  saving=true;updateControls();message("Saving waste log…");
  let saved=false;
  try{

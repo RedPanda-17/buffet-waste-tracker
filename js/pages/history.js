@@ -2,16 +2,17 @@ import {formatDate} from "../utils/date-display.js";
 import { initializePage } from "../core/app.js";
 import { getClient } from "../core/supabase-client.js";
 import { getVerifiedContext } from "../core/auth.js";
-import { loadRecordingCatalog } from "../services/waste-service.js";
-import { loadHistoryLocations,loadHistory,loadLogDetail,correctWasteLog } from "../services/history-service.js";
+import { loadRecordingCatalog } from "../services/waste-service.js?v=10";
+import { loadHistoryLocations,loadHistory,loadLogDetail,correctWasteLog } from "../services/history-service.js?v=10";
 import { periodLabels,formatSubmitted,canCorrect } from "../utils/history.js?v=5";
 import { localBusinessDate } from "../utils/recording.js";
-import { periodCsv,itemCsv,downloadCsv } from "../utils/csv-export.js";
-import { renderLogDetail } from "../components/history-detail.js?v=5";
-import { buildCorrectionEditor } from "../components/correction-editor.js";
+import { periodCsv,itemCsv,downloadCsv } from "../utils/csv-export.js?v=10";
+import { renderLogDetail } from "../components/history-detail.js?v=10";
+import { buildCorrectionEditor } from "../components/correction-editor.js?v=10";
 
+import {mountFactorEditor} from "../components/factor-editor.js";
 const $=id=>document.getElementById(id);
-let client,context,logs=[],detail=null,editor=null,catalog=null,busy=false,detailVersion=0,filterVersion=0;
+let client,context,factorEditor,logs=[],detail=null,editor=null,catalog=null,busy=false,detailVersion=0,filterVersion=0;
 const status=$("history-status"),detailPanel=$("history-detail"),editorPanel=$("history-editor"),filterFields=$("history-filter-fields");
 function msg(text,error=false){status.textContent=text;status.dataset.error=String(error);}
 function editMsg(text,error=false){$("correction-status").textContent=text;$("correction-status").dataset.error=String(error);}
@@ -62,6 +63,7 @@ async function openEditor(){
     catalog=await loadRecordingCatalog(client);if(detail!==target)return;
     $("correct-traffic").value=target.traffic_observation;$("correct-shortage").value=target.shortage_observation;
     $("correct-notes").value=target.period_notes;$("correct-zero").checked=target.zero_waste;$("correct-reason").value="";
+    factorEditor=mountFactorEditor($("correct-factors"),catalog,target.period_factors??null);
     editor=buildCorrectionEditor($("correct-rows"),target,catalog,syncEditor);syncEditor();editMsg("");editorPanel.hidden=false;editorPanel.scrollIntoView({block:"nearest"});
   }catch(error){msg(error.message,true);}
 }
@@ -73,7 +75,7 @@ $("correction-form").addEventListener("submit",async event=>{
   let entries;
   try{entries=$("correct-zero").checked?[]:editor.read();if(!$("correct-zero").checked&&!entries.length)throw new Error("Add an item or select zero waste.");if(!$("correct-notes").value.trim()||!$("correct-reason").value.trim())throw new Error("Enter observations and a correction reason.");}
   catch(error){editMsg(error.message,true);return;}
-  const id=detail.id;const payload={p_log_id:id,p_expected_revision:detail.correction_history.length,p_traffic:$("correct-traffic").value,p_shortage:$("correct-shortage").value,p_notes:$("correct-notes").value.trim(),p_zero_waste:$("correct-zero").checked,p_entries:entries,p_reason:$("correct-reason").value.trim()};
+  const id=detail.id;const payload={p_log_id:id,p_expected_revision:detail.correction_history.length,p_traffic:$("correct-traffic").value,p_shortage:$("correct-shortage").value,p_notes:$("correct-notes").value.trim(),p_zero_waste:$("correct-zero").checked,p_entries:entries,p_reason:$("correct-reason").value.trim(),p_factor_ids:factorEditor.read()};
   busy=true;$("correction-fields").disabled=true;$("correct-save").disabled=true;$("correct-cancel").disabled=true;editMsg("Saving correction…");
   let saved=false;
   try{await correctWasteLog(client,payload);saved=true;closeEditor();}

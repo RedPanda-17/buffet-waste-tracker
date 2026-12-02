@@ -30,5 +30,5 @@ export async function loadLogDetail(client,id) {
   return log;
 }
 export async function correctWasteLog(client,payload) {
-  return result(client.rpc("correct_waste_log",payload));
+  return result(client.rpc("correct_waste_log_v2",payload));
 }
