@@ -8,7 +8,7 @@ import {summarizeWaste} from "../utils/dashboard.js?v=4";
 import {renderToday,renderAnalysis} from "../components/dashboard-view.js?v=10";
 import {loadCostRates} from "../services/cost-service.js";
 import {summarizeCost,previousRange} from "../utils/cost-analysis.js";
-import {renderCost} from "../components/cost-view.js?v=10";
+import {renderCost} from "../components/cost-view.js?v=11";
 import {mountDashboardTabs,mountCurrentOperations} from "../components/dashboard-tabs.js";
 import {mountTrend} from "../components/trend-view.js?v=9";
 const $=id=>document.getElementById(id);

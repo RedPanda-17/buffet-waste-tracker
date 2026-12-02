@@ -1,4 +1,4 @@
-import { fieldOptions } from "./admin-config.js?v=10";
+import { fieldOptions } from "./admin-config.js?v=11";
 import { normalizeSchedule } from "../utils/schedules.js";
 
 export function buildEditor(container,section,data,original,prefill={}) {
@@ -52,8 +52,8 @@ export function editorValues(controls,data) {
     result[key]=field.type==="number"||field.number?Number(value):value;
   }
   if("unit_cost" in result){
-    const p=data.products.find(x=>x.id===result.product_id&&x.active);
-    if(!p)throw new Error("Select an active product.");
+    const p=data.products.find(x=>x.id===result.product_id);
+    if(!p)throw new Error("Select a product.");
     if(!Number.isFinite(result.unit_cost)||result.unit_cost<0||result.unit_cost>99999)throw new Error("Enter a valid nonnegative cost.");
     result.unit=p.unit;result.count_label=p.count_label??null;
   }
