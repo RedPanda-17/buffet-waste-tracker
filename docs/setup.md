@@ -51,3 +51,6 @@ Trend controls offer Auto/Daily/Weekly/Monthly grouping, reset, single periods, 
 
 ## Global vs. detailed filters
 The dashboard's global filters now set location and date range only. Performance overview and its focus area always aggregate all buffet periods; the history link uses the same global scope. A single shared Buffet periods selector in Detailed analysis controls Products, Trends, Buffet periods, Waste factors and Observations. All two-period combinations are supported; non-trend tabs aggregate selected periods (the period table lists each selected period), while Trends plots the selected periods separately. Reset chart clears metric, product and grouping without changing the shared period selection. Changing the shared filter reuses the already-loaded records and never changes the overview or today's status. No schema changes.
+
+## Recording form: required waste item
+New recordings made through the Record waste page require at least one product and a positive quantity. The no-waste checkbox is no longer offered on that page. Existing zero-waste submissions and audited historical corrections remain supported; the database representation is unchanged. Do not invent quantities for a genuinely exceptional zero-waste period; ask the administrator how to document it accurately.
