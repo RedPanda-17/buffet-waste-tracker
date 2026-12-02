@@ -7,7 +7,7 @@ import { loadHistoryLocations,loadHistory,loadLogDetail,correctWasteLog } from "
 import { periodLabels,formatSubmitted,canCorrect } from "../utils/history.js?v=5";
 import { localBusinessDate } from "../utils/recording.js";
 import { periodCsv,itemCsv,downloadCsv } from "../utils/csv-export.js?v=10";
-import { renderLogDetail } from "../components/history-detail.js?v=10";
+import { renderLogDetail } from "../components/history-detail.js?v=15";
 import { buildCorrectionEditor } from "../components/correction-editor.js?v=10";
 
 import {mountFactorEditor} from "../components/factor-editor.js";

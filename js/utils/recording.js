@@ -19,3 +19,11 @@ export function quantityValue(raw,unit) {
   if(!["lb","oz","count"].includes(unit))throw new Error("Invalid measurement unit.");
   return n;
 }
+
+// Checklist accepts an explicitly entered zero; legacy positive-entry editor stays unchanged.
+export function checklistQuantity(raw,unit){
+ if(!["lb","oz","count"].includes(unit))throw new Error("Invalid measurement unit.");
+ if(!/^\d+(?:\.\d{1,3})?$/.test(String(raw)))throw new Error("Enter zero or a positive quantity with up to three decimal places.");
+ const n=Number(raw);if(n>999999||(unit==="count"&&!Number.isInteger(n)))throw new Error("Use whole numbers for counts and weights with up to three decimal places.");
+ return n;
+}

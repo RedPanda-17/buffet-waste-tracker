@@ -24,3 +24,5 @@ Administration update: schedule_exceptions.active defaults true; inactive except
 
 ### Period contributing factors (v2)
 `waste_logs.period_factors` is nullable JSONB: null = not collected (legacy), [] = explicitly no factors reported, nonempty array of {id,name} snapshots = reported factors. An Unknown factor must stand alone. The v2 submission/correction RPCs validate IDs; corrections preserve prior factor snapshots for unchanged selections. Legacy item reason fields are retained for historical reference but not used for cost attribution. Factors are configured in `waste_reasons`.
+
+`waste_logs.original_product_checklist`: nullable JSONB array of original submitted product ID, category and product name, measurement unit and count label snapshots, and quantity (including explicit zeros). Null denotes older recording workflow, not unassessed zero quantities. Original checklist is immutable and remains distinct from corrected positive waste entries. New v3 submission validates all active products in active categories exactly once. Existing positive-only item table and analytics remain unchanged.

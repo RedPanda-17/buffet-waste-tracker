@@ -2,31 +2,25 @@ import {formatDate} from "../utils/date-display.js";
 import {formatCheckpoint} from "../utils/time-display.js";
 import { initializePage } from "../core/app.js";
 import { getClient } from "../core/supabase-client.js";
-import { loadRecordingCatalog,loadRecordingPeriods,submitWasteLog } from "../services/waste-service.js?v=10";
+import { loadRecordingCatalog,loadRecordingPeriods,submitWasteLog } from "../services/waste-service.js?v=15";
 import { localBusinessDate,scheduledPeriods,periodLabels } from "../utils/recording.js";
-import { createWasteEntry } from "../components/waste-entry.js?v=10";
+import {mountProductChecklist} from "../components/product-checklist.js";
 import { renderPeriodStatus } from "../components/period-status.js?v=5";
 
 import {mountFactorEditor} from "../components/factor-editor.js";
 const $=id=>document.getElementById(id);
 const form=$("waste-form"),status=$("record-status"),locationSelect=$("record-location"),date=$("record-date"),period=$("record-period"),hint=$("schedule-hint"),rows=$("waste-rows"),receipt=$("record-receipt");
 const contextFields=$("record-context"),itemFields=$("record-items"),observationFields=$("record-observations");
-let client,catalog,factorEditor,entries=[],periods=[],loading=false,saving=false,requestId=0;
+let client,catalog,factorEditor,checklist,periods=[],loading=false,saving=false,requestId=0;
 function message(text,error=false){status.textContent=text;status.dataset.error=String(error);}
 function selection(){return catalog?.locations.find(l=>l.id===locationSelect.value);}
 function rememberSelection(){const url=new URL(window.location.href);if(locationSelect.value)url.searchParams.set("location",locationSelect.value);else url.searchParams.delete("location");if(date.value)url.searchParams.set("date",date.value);else url.searchParams.delete("date");window.history.replaceState(null,"",url);}
 function updateControls(){
- const ready=Boolean(periods.find(p=>p.period===period.value&&!p.submitted))&&!loading&&!saving&&Boolean(catalog?.products.length);
+ const ready=Boolean(periods.find(p=>p.period===period.value&&!p.submitted))&&!loading&&!saving&&Boolean(catalog?.products.length&&catalog.products.length<=200);
  contextFields.disabled=!catalog||saving;
  itemFields.disabled=!ready;observationFields.disabled=!ready;
- $("add-item").disabled=entries.length>=200||!catalog?.products.length;
 }
-function addRow(){
- if(!catalog?.products.length||entries.length>=200)return;
- const entry=createWasteEntry(catalog,()=>{entries=entries.filter(x=>x!==entry);updateControls();});
- entries.push(entry);rows.append(entry.element);updateControls();
-}
-function resetObservations(){factorEditor=mountFactorEditor($("period-factors"),catalog);entries=[];rows.replaceChildren();$("traffic").value="";$("shortage").value="";$("period-notes").value="";if(catalog.products.length)addRow();}
+function resetObservations(){factorEditor=mountFactorEditor($("period-factors"),catalog);checklist=mountProductChecklist(rows,$("checklist-progress"),catalog.products);$("traffic").value="";$("shortage").value="";$("period-notes").value="";}
 function updateHint(){
  const p=periods.find(p=>p.period===period.value);const loc=selection();
  if(!p||!loc)return;
@@ -57,14 +51,13 @@ async function refreshPeriods(){
 locationSelect.addEventListener("change",()=>{const loc=selection();if(loc)date.value=localBusinessDate(loc.timezone);receipt.hidden=true;void refreshPeriods();});
 date.addEventListener("change",()=>{receipt.hidden=true;void refreshPeriods();});
 period.addEventListener("change",()=>{receipt.hidden=true;updateHint();updateControls();});
-$("add-item").addEventListener("click",addRow);
 form.addEventListener("submit",async event=>{
  event.preventDefault();if(saving||loading)return;
  const p=periods.find(x=>x.period===period.value&&!x.submitted);if(!p)return;
  let items;
  try{
-  items=entries.map(e=>e.read());
-  if(!items.length)throw new Error("Add at least one waste item with a positive quantity.");
+  items=checklist.read();
+  if(!items.length||!items.some(e=>e.quantity>0))throw new Error("At least one product must have recorded waste. If there truly was no waste, contact your administrator.");
   if(!$("period-notes").value.trim())throw new Error("Describe what happened during the buffet period.");
  }catch(error){message(error.message,true);return;}
  const payload={p_location_id:locationSelect.value,p_business_date:date.value,p_period:p.period,p_traffic:$("traffic").value,p_shortage:$("shortage").value,p_notes:$("period-notes").value.trim(),p_zero_waste:false,p_entries:items,p_factor_ids:factorEditor.read()};
@@ -74,7 +67,7 @@ form.addEventListener("submit",async event=>{
   const id=await submitWasteLog(client,payload);saved=true;
   receipt.replaceChildren();
   const h=document.createElement("h2");h.textContent="Waste log saved";
-  const text=document.createElement("p");text.textContent=selection().name+" · "+formatDate(payload.p_business_date)+" · "+periodLabels[p.period]+" · "+(items.length+" item entries");
+  const text=document.createElement("p");text.textContent=selection().name+" · "+formatDate(payload.p_business_date)+" · "+periodLabels[p.period]+" · "+(items.length+" products checked · "+items.filter(e=>e.quantity>0).length+" with waste");
   const ref=document.createElement("p");ref.className="muted";ref.textContent="Submission reference: "+id;
   const link=document.createElement("a");link.className="button";link.href="./history.html?log="+encodeURIComponent(id);link.textContent="View saved submission";
   receipt.append(h,text,ref,link);receipt.hidden=false;receipt.scrollIntoView({block:"nearest"});
@@ -94,6 +87,7 @@ async function start(){
   if(catalog.locations.some(l=>l.id===previous))locationSelect.value=previous;else if(catalog.locations.length===1)locationSelect.value=catalog.locations[0].id;
   const loc=selection();if(loc){date.max=localBusinessDate(loc.timezone);const previousDate=params.get("date");date.value=previousDate&&/^\d{4}-\d{2}-\d{2}$/.test(previousDate)&&previousDate<=date.max?previousDate:date.max;}
   if(!catalog.products.length)message("No active products are configured. Ask the administrator to configure products before recording waste.",true);
+  else if(catalog.products.length>200)message("Too many configured products. Ask the administrator to review the catalog.",true);
   else message("Choose the location, date and buffet period to begin.");
   resetObservations();await refreshPeriods();
  }catch(error){message("Unable to load recording configuration: "+error.message,true);}

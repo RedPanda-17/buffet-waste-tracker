@@ -24,3 +24,17 @@
 .factor-check {display:flex;gap:.6rem;align-items:center;font-weight:500;padding:.4rem 0;}
 .factor-check input {width:1.15rem;height:1.15rem;flex:none;}
 @media(max-width:700px){.waste-row {grid-template-columns:1fr 1fr;}}
+
+/* Full menu checklist, grouped by administrator-defined product categories. */
+.checklist-progress {margin:.6rem 0 1rem;font-weight:650;color:var(--primary);}
+.product-checklist {display:grid;gap:1rem;}
+.checklist-category {border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+.checklist-category h3 {font-size:.95rem;padding:.7rem .9rem;margin:0;background:var(--bg);border-bottom:1px solid var(--border);}
+.checklist-items {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 1.2rem;padding:0 .9rem;}
+.checklist-item {display:grid;grid-template-columns:minmax(0,1fr) minmax(90px,120px);align-items:center;gap:.6rem;padding:.55rem 0;border-bottom:1px solid var(--border);margin:0;}
+.checklist-product {display:grid;gap:.1rem;min-width:0;}
+.checklist-product strong {font-size:.9rem;overflow-wrap:anywhere;}
+.checklist-product .unit-label {font-size:.78rem;}
+.checklist-item input {min-width:0;width:100%;margin:0;}
+.checklist-item.is-complete input {border-color:var(--primary);}
+@media(max-width:700px){.checklist-items {grid-template-columns:1fr;}.checklist-item {grid-template-columns:minmax(0,1fr) 110px;}}

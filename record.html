@@ -9,8 +9,8 @@
   <link rel="stylesheet" href="./css/global.css">
   <link rel="stylesheet" href="./css/components.css">
   <link rel="stylesheet" href="./css/pages.css">
-  <link rel="stylesheet" href="./css/record.css?v=10">
-  <script type="module" src="./js/pages/record.js?v=14"></script>
+  <link rel="stylesheet" href="./css/record.css?v=15">
+  <script type="module" src="./js/pages/record.js?v=15"></script>
 </head>
 <body data-page="record">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -32,10 +32,10 @@
       </fieldset>
       <fieldset id="record-items" class="panel" disabled>
         <legend>2. Waste items</legend>
-        <p class="muted">Use net food weight without containers. Count items using the configured portion unit. Record only actual discarded food.</p>
+        <p class="muted">Enter a quantity for every product. Enter 0 when none was wasted. Weigh food without containers; use the listed unit.</p>
         <div id="item-area">
-          <div id="waste-rows"></div>
-          <button type="button" class="button" id="add-item">+ Add waste item</button>
+          <p id="checklist-progress" class="checklist-progress" aria-live="polite"></p>
+          <div id="waste-rows" class="product-checklist"></div>
         </div>
       </fieldset>
       <fieldset id="record-observations" class="panel" disabled>

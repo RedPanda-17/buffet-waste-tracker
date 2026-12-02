@@ -1,0 +1,30 @@
+import {checklistQuantity} from "../utils/recording.js?v=15";
+export function mountProductChecklist(container,progress,products){
+ container.replaceChildren();const controls=[],groups=new Map();
+ function update(){
+  let filled=0;
+  for(const {input,product} of controls){
+   let valid=false;try{checklistQuantity(input.value,product.unit);valid=true;}catch{}
+   if(valid)filled++;
+   input.closest(".checklist-item").classList.toggle("is-complete",valid);
+  }
+  progress.textContent=filled+" of "+products.length+" products completed";
+ }
+ for(const product of products){
+  const key=product.category_id;
+  if(!groups.has(key)){
+   const section=document.createElement("section");section.className="checklist-category";
+   const heading=document.createElement("h3");heading.textContent=product.category;
+   const list=document.createElement("div");list.className="checklist-items";section.append(heading,list);container.append(section);groups.set(key,list);
+  }
+  const label=document.createElement("label");label.className="checklist-item";
+  const info=document.createElement("span");info.className="checklist-product";
+  const name=document.createElement("strong");name.textContent=product.name;
+  const unit=document.createElement("span");unit.className="unit-label";unit.textContent=product.unit==="count"?product.count_label:product.unit;
+  info.append(name,unit);
+  const input=document.createElement("input");input.type="number";input.required=true;input.min="0";input.max="999999";input.step=product.unit==="count"?"1":"0.001";input.inputMode=product.unit==="count"?"numeric":"decimal";input.placeholder="Enter qty";
+  input.addEventListener("input",update);label.append(info,input);groups.get(key).append(label);controls.push({input,product});
+ }
+ update();
+ return {read(){return controls.map(({input,product})=>{let quantity;try{quantity=checklistQuantity(input.value,product.unit);}catch(error){input.focus();throw new Error(product.name+": "+error.message);}return {product_id:product.id,quantity,unit:product.unit,count_label:product.count_label??null};});}};
+}
