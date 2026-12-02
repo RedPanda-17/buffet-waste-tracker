@@ -38,3 +38,10 @@
 .checklist-item input {min-width:0;width:100%;margin:0;}
 .checklist-item.is-complete input {border-color:var(--primary);}
 @media(max-width:700px){.checklist-items {grid-template-columns:1fr;}.checklist-item {grid-template-columns:minmax(0,1fr) 110px;}}
+
+/* Retain native fieldset grouping and put visible step titles inside the panels. */
+#waste-form .record-step-legend {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;border:0;}
+.record-step-heading {display:flex;align-items:center;gap:.75rem;padding-bottom:.9rem;margin-bottom:1.05rem;border-bottom:1px solid var(--border);}
+.record-step-number {display:grid;place-items:center;flex:0 0 2rem;width:2rem;height:2rem;border-radius:8px;background:var(--accent);color:var(--primary-dark);font-size:.95rem;font-weight:750;line-height:1;}
+.record-step-heading h2 {font-size:clamp(1.08rem,2vw,1.25rem);font-weight:720;letter-spacing:-.015em;line-height:1.3;margin:0;}
+@media(max-width:700px){.record-step-heading {gap:.6rem;padding-bottom:.75rem;margin-bottom:.85rem;}}

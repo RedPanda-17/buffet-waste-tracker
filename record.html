@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="./css/global.css">
   <link rel="stylesheet" href="./css/components.css">
   <link rel="stylesheet" href="./css/pages.css">
-  <link rel="stylesheet" href="./css/record.css?v=15">
+  <link rel="stylesheet" href="./css/record.css?v=16">
   <script type="module" src="./js/pages/record.js?v=15"></script>
 </head>
 <body data-page="record">
@@ -21,7 +21,11 @@
     <p id="record-status" class="notice" role="status" aria-live="polite">Loading study configuration…</p>
     <form id="waste-form" method="post">
       <fieldset id="record-context" class="panel" disabled>
-        <legend>1. Recording details</legend>
+        <legend class="record-step-legend">1. Recording details</legend>
+        <div class="record-step-heading">
+          <span class="record-step-number" aria-hidden="true">1</span>
+          <h2>Recording details</h2>
+        </div>
         <div class="field-grid">
           <label>Location<select id="record-location" required></select></label>
           <label>Business date<input id="record-date" type="date" required></label>
@@ -31,7 +35,11 @@
         <div id="period-status" class="period-status" aria-live="polite"></div>
       </fieldset>
       <fieldset id="record-items" class="panel" disabled>
-        <legend>2. Waste items</legend>
+        <legend class="record-step-legend">2. Waste items</legend>
+        <div class="record-step-heading">
+          <span class="record-step-number" aria-hidden="true">2</span>
+          <h2>Waste items</h2>
+        </div>
         <p class="muted">Enter a quantity for every product. Enter 0 when none was wasted. Weigh food without containers; use the listed unit.</p>
         <div id="item-area">
           <p id="checklist-progress" class="checklist-progress" aria-live="polite"></p>
@@ -39,7 +47,11 @@
         </div>
       </fieldset>
       <fieldset id="record-observations" class="panel" disabled>
-        <legend>3. Buffet period observations</legend>
+        <legend class="record-step-legend">3. Buffet period observations</legend>
+        <div class="record-step-heading">
+          <span class="record-step-number" aria-hidden="true">3</span>
+          <h2>Buffet period observations</h2>
+        </div>
         <div class="field-grid">
           <label>Guest traffic compared with expectations<select id="traffic" required><option value="">Select…</option><option value="slower">Slower than expected</option><option value="as_expected">As expected</option><option value="busier">Busier than expected</option><option value="unknown">Unknown</option></select></label>
           <label>Any buffet product shortages?<select id="shortage" required><option value="">Select…</option><option value="no">No</option><option value="yes">Yes</option><option value="unknown">Unknown</option></select></label>
