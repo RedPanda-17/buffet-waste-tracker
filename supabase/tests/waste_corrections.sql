@@ -10,7 +10,9 @@ begin
  insert into public.locations(name) values('OTHER '||a) returning id into otherloc;
  insert into public.location_memberships(location_id,user_id,role) values(loc,m,'manager'),(loc,r,'recorder');
  insert into public.product_categories(name) values('TEST '||a) returning id into cat;
- insert into public.products(category_id,name,unit,count_label) values(cat,'Chicken','count','pieces') returning id into prod;
+ insert into public.products(category_id,name,unit,count_label,active) values(cat,'Chicken','count','pieces',false) returning id into prod;
+ insert into public.product_costs(product_id,effective_from,unit,count_label,unit_cost,note) values(prod,'2000-01-01','count','pieces',1,'Test fixture');
+ update public.products set active=true where id=prod;
  insert into public.waste_reasons(name) values('TEST '||a) returning id into reason;
  v_weekday:=extract(isodow from d);
  insert into public.weekly_schedules(location_id,iso_weekday,buffet_mode,lunch_at,dinner_at) values(loc,v_weekday,'split','14:00','20:00'),(otherloc,v_weekday,'split','14:00','20:00');
@@ -21,7 +23,9 @@ begin
  v_log:=public.submit_waste_log(loc,d,'lunch','slower','no','Original',false,items);
  v_other:=public.submit_waste_log(otherloc,d,'lunch','slower','no','Other',true,'[]');
  select id into v_entry from public.waste_entries where log_id=v_log;
- update public.products set name='Renamed product',unit='lb',count_label=null where id=prod;
+ update public.products set name='Renamed product',unit='lb',count_label=null,active=false where id=prod;
+ insert into public.product_costs(product_id,effective_from,unit,count_label,unit_cost,note) values(prod,'2000-01-01','lb',null,1,'Test fixture');
+ update public.products set active=true where id=prod;
  perform set_config('request.jwt.claim.sub',m::text,true);
  perform set_config('request.jwt.claims',json_build_object('sub',m,'role','authenticated')::text,true);
  v_audit:=public.correct_waste_log(v_log,0,'busier','yes','Corrected',false,jsonb_build_array(jsonb_build_object('entry_id',v_entry,'quantity',4,'reason_id',reason)),'Counting mistake');

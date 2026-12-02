@@ -7,9 +7,10 @@ begin
  insert into public.locations(name) values('TEST COST '||a) returning id into l;
  insert into public.location_memberships(location_id,user_id,role) values(l,r,'recorder');
  insert into public.product_categories(name) values('TEST COST '||a) returning id into c;
- insert into public.products(name,category_id,unit,count_label) values('TEST',c,'count','pieces') returning id into p;
+ insert into public.products(name,category_id,unit,count_label,active) values('TEST',c,'count','pieces',false) returning id into p;
  perform set_config('request.jwt.claim.sub',a::text,true); execute 'set local role authenticated';
  insert into public.product_costs(product_id,effective_from,unit,count_label,unit_cost,note) values(p,'2026-09-01','count','pieces',.49,'Test'),(p,'2026-10-01','count','pieces',.55,'Test');
+ update public.products set active=true where id=p;
  select unit_cost into v from public.product_costs where product_id=p and effective_from<='2026-09-30' order by effective_from desc limit 1;
  if v<>.49 then raise exception 'Incorrect historical rate'; end if;
  begin update public.product_costs set unit_cost=1 where product_id=p; raise exception 'Update allowed'; exception when insufficient_privilege then null; end;

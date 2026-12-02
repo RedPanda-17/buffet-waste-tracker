@@ -15,8 +15,12 @@ begin
  insert into public.locations(name) values('OTHER '||a) returning id into otherloc;
  insert into public.location_memberships(location_id,user_id,role) values(loc,r,'recorder');
  insert into public.product_categories(name) values('TEST '||a) returning id into cat;
- insert into public.products(category_id,name,unit,count_label) values(cat,'Chicken','count','pieces') returning id into chicken;
- insert into public.products(category_id,name,unit) values(cat,'Potatoes','lb') returning id into potatoes;
+ insert into public.products(category_id,name,unit,count_label,active) values(cat,'Chicken','count','pieces',false) returning id into chicken;
+ insert into public.product_costs(product_id,effective_from,unit,count_label,unit_cost,note) values(chicken,'2000-01-01','count','pieces',1,'Test fixture');
+ update public.products set active=true where id=chicken;
+ insert into public.products(category_id,name,unit,active) values(cat,'Potatoes','lb',false) returning id into potatoes;
+ insert into public.product_costs(product_id,effective_from,unit,count_label,unit_cost,note) values(potatoes,'2000-01-01','lb',null,1,'Test fixture');
+ update public.products set active=true where id=potatoes;
  insert into public.waste_reasons(name) values('TEST '||a) returning id into rid;
  insert into public.weekly_schedules(location_id,iso_weekday,buffet_mode,lunch_at,midday_at,dinner_at)
  values(loc,6,'all_day','14:00','16:00','20:00'),(otherloc,6,'all_day','14:00','16:00','20:00');

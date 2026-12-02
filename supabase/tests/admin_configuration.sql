@@ -10,7 +10,9 @@ begin
  execute 'set local role authenticated';
  insert into public.locations(name,timezone,active) values('TEST '||a,'America/Chicago',true) returning id into loc;
  insert into public.product_categories(name,active,sort_order) values('TEST '||a,true,0) returning id into cat;
- insert into public.products(category_id,name,unit,count_label,active,sort_order) values(cat,'Test chicken','count','pieces',true,0) returning id into prod;
+ insert into public.products(category_id,name,unit,count_label,active,sort_order) values(cat,'Test chicken','count','pieces',false,0) returning id into prod;
+ insert into public.product_costs(product_id,effective_from,unit,count_label,unit_cost,note) values(prod,'2000-01-01','count','pieces',1,'Test fixture');
+ update public.products set active=true where id=prod;
  insert into public.waste_reasons(name,active,sort_order) values('TEST '||a,true,0) returning id into reason;
  insert into public.weekly_schedules(location_id,iso_weekday,buffet_mode,lunch_at,midday_at,dinner_at) values(loc,6,'all_day','14:00','16:00','20:00');
  insert into public.schedule_exceptions(location_id,business_date,buffet_mode,note,active) values(loc,'2099-01-01','closed','Test',true);

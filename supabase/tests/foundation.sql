@@ -15,7 +15,9 @@ begin
     insert into public.location_memberships(location_id,user_id,role) values(loc_a,usr_a,'recorder'),(loc_b,usr_b,'manager');
     insert into public.study_admins(user_id) values(usr_admin);
     insert into public.product_categories(id,name) values(cat,'TEST '||cat);
-    insert into public.products(id,category_id,name,unit,count_label) values(prod,cat,'Test chicken','count','pieces');
+    insert into public.products(id,category_id,name,unit,count_label,active) values(prod,cat,'Test chicken','count','pieces',false);
+    insert into public.product_costs(product_id,effective_from,unit,count_label,unit_cost,note) values(prod,'2000-01-01','count','pieces',1,'Test fixture');
+    update public.products set active=true where id=prod;
     insert into public.weekly_schedules(location_id,iso_weekday,buffet_mode,lunch_at,dinner_at) values(loc_a,1,'split','14:00','20:00');
     insert into public.weekly_schedules(location_id,iso_weekday,buffet_mode,lunch_at,midday_at,dinner_at) values(loc_a,6,'all_day','14:00','16:30','20:00');
     insert into public.schedule_exceptions(location_id,business_date,buffet_mode,note) values(loc_a,'2099-01-01','closed','Test closure');
