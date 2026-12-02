@@ -40,11 +40,11 @@ export function renderCost($,s,prior,range){
  $("metric-top-note").textContent=top?money(top.cents)+" wasted":"No priced waste";
  $("metric-top-context").textContent=top?percent(top.cents,s.cents)+" of priced waste":"";
  const first=s.products.filter(p=>p.cents>0).slice(0,2),sum=first.reduce((a,p)=>a+p.cents,0);
- $("cost-insight-text").textContent=first.length?first.map(p=>p.name).join(" and ")+(first.length===1?" accounts":" account")+" for "+(sum/s.cents*100).toFixed(1)+"% of priced waste ("+money(sum)+"). Review quantities, production timing and waste reasons; high unit cost alone does not indicate poor performance.":hasData?"No positive priced waste in these submissions.":"No submissions in this date range.";
+ $("cost-insight-text").textContent=first.length?first.map(p=>p.name).join(" and ")+(first.length===1?" accounts":" account")+" for "+(sum/s.cents*100).toFixed(1)+"% of priced waste ("+money(sum)+"). Review quantities, production timing and contributing factors; high unit cost alone does not indicate poor performance.":hasData?"No positive priced waste in these submissions.":"No submissions in this date range.";
  $("cost-coverage").textContent=(s.missing?s.missing+" of "+s.lines+" item lines have no matching effective cost. * Partial amount, not zero. ":"")+ "Estimated cost · submitted records only. Compare recording coverage and guest traffic before judging improvement.";
  bars($("cost-product-bars"),s.products.filter(p=>p.cents>0).slice(0,5));
  let cumulative=0;
  table($("cost-products"),["Product","Estimated waste","Share of priced waste","Cumulative share","Unpriced lines"],s.products.map(p=>{cumulative+=p.cents;return [p.name,money(p.cents)+(p.missing?"*":""),percent(p.cents,s.cents),percent(cumulative,s.cents),p.missing];}));
  table($("cost-periods"),["Period","Total","Avg / log","Logs"],["lunch","midday","dinner"].map(key=>{const p=s.periods.find(x=>x.name===key);return [periodLabels[key],p?money(p.cents)+(p.missing?"*":""):"—",p&&!p.missing?money(p.cents/p.logs):"—",p?.logs||0];}));
- bars($("cost-reasons"),s.reasons);
+
 }

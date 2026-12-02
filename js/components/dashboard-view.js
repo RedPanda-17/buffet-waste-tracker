@@ -2,6 +2,7 @@ import {formatDate} from "../utils/date-display.js";
 import {summarizeToday} from "../utils/dashboard.js?v=4";
 import {formatCheckpoint} from "../utils/time-display.js";
 import {trafficLabels,periodLabels,formatSubmitted} from "../utils/history.js?v=5";
+import {summarizeFactors,factorText} from "../utils/factors.js";
 const number=new Intl.NumberFormat("en-US",{maximumFractionDigits:2});
 const fmt=n=>number.format(n);
 const pct=(n,d)=>d?Math.round(n/d*100)+"%":"—";
@@ -53,12 +54,16 @@ export function renderAnalysis($,s,logs,filters,locationName){
  table($("count-products"),["Product","Category","Quantity","Count unit"],s.countProducts.map(p=>[p.name,p.category,fmt(p.quantity),p.unit]));
  table($("period-comparison"),["Period","Submitted","Zero waste","Recorded lb","Avg lb / log","Shortage rate"],s.periods.map(p=>[periodLabels[p.period],p.logs,p.zero,p.logs?fmt(p.weightLb):"—",p.averageLb===null?"—":fmt(p.averageLb),pct(p.shortages,p.knownShortages)]));
  bars($("traffic-breakdown"),s.logs?Object.entries(s.traffic).map(([key,value])=>({name:trafficLabels[key],value})):[]);
- bars($("reason-breakdown"),s.reasons);
+ const factors=summarizeFactors(logs);
+ $("factor-coverage").textContent=factors.assessed+" assessed periods · "+factors.none+" reported no factors · "+factors.unknown+" unknown · "+factors.legacy+" legacy / not collected";
+ const factorBox=$("factor-breakdown");factorBox.replaceChildren();
+ if(!factors.factors.length)empty(factorBox,factors.assessed?"No contributing factors reported in assessed periods.":"No contributing factor assessments for this selection. New logs will populate this analysis.");
+ else for(const f of factors.factors){const row=el("div",undefined,"bar-row"),p=el("progress");p.max=factors.assessed;p.value=f.value;p.setAttribute("aria-label",f.name);row.append(el("span",f.name),p,el("strong",f.value+" periods · "+pct(f.value,factors.assessed)));factorBox.append(row);}
  const recent=$("recent-observations");recent.replaceChildren();
  if(!logs.length)empty(recent,"No observations in this date range.");
  for(const log of logs.slice(0,5)){
   const item=el("div",undefined,"dash-observation");
-  item.append(el("h3",log.location_name_snapshot+" · "+periodLabels[log.period]+" · "+formatDate(log.business_date)),el("div",trafficLabels[log.traffic_observation]+" · Shortages: "+log.shortage_observation+" · "+(log.zero_waste?"Zero waste":log.waste_entries.length+" item lines"),"muted"),el("p",log.period_notes),link("View submission","./history.html?log="+encodeURIComponent(log.id)));
+  item.append(el("h3",log.location_name_snapshot+" · "+periodLabels[log.period]+" · "+formatDate(log.business_date)),el("div",trafficLabels[log.traffic_observation]+" · Shortages: "+log.shortage_observation+" · "+(log.zero_waste?"Zero waste":log.waste_entries.length+" item lines"),"muted"),el("p",factorText(log.period_factors),"muted"),el("p",log.period_notes),link("View submission","./history.html?log="+encodeURIComponent(log.id)));
   recent.append(item);
  }
  $("analysis-content").hidden=false;

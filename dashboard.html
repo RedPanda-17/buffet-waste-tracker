@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="./css/components.css">
   <link rel="stylesheet" href="./css/pages.css">
   <link rel="stylesheet" href="./css/dashboard.css?v=9">
-  <script type="module" src="./js/pages/dashboard.js?v=9"></script>
+  <script type="module" src="./js/pages/dashboard.js?v=10"></script>
 </head>
 <body data-page="dashboard">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -66,7 +66,7 @@
           <button type="button" class="button analysis-tab" id="tab-products" role="tab" aria-controls="analysis-products" aria-selected="true" tabindex="0">Products</button>
           <button type="button" class="button analysis-tab" id="tab-trends" role="tab" aria-controls="analysis-trends" aria-selected="false" tabindex="-1">Trends</button>
           <button type="button" class="button analysis-tab" id="tab-periods" role="tab" aria-controls="analysis-periods" aria-selected="false" tabindex="-1">Buffet periods</button>
-          <button type="button" class="button analysis-tab" id="tab-reasons" role="tab" aria-controls="analysis-reasons" aria-selected="false" tabindex="-1">Waste reasons</button>
+          <button type="button" class="button analysis-tab" id="tab-reasons" role="tab" aria-controls="analysis-reasons" aria-selected="false" tabindex="-1">Waste factors</button>
           <button type="button" class="button analysis-tab" id="tab-observations" role="tab" aria-controls="analysis-observations" aria-selected="false" tabindex="-1">Observations</button>
         </div>
         <div id="analysis-products" class="analysis-tab-panel" role="tabpanel" aria-labelledby="tab-products"><div class="analysis-block"><h3>Top waste cost drivers</h3><p class="muted">Estimated cost of the five largest recorded contributors.</p><div id="cost-product-bars"></div></div><details class="analysis-more"><summary>All products and cumulative share</summary><div id="cost-products"></div></details><details class="analysis-more"><summary>Recorded quantities by product</summary><div class="dash-two"><section class="panel"><h2>Weight-based waste by product</h2><p class="muted">Comparable weights, normalized to lb.</p><div id="weight-products"></div></section><section class="panel"><h2>Count-based waste by product</h2><p class="muted">Each product and count label is kept separate; no combined count total.</p><div id="count-products"></div></section></div></details></div>
@@ -87,7 +87,10 @@
           <details class="analysis-more" open><summary>Trend comparison table</summary><div id="trend-table" class="table-wrap trend-table"></div></details>
         </div>
         <div id="analysis-periods" class="analysis-tab-panel" role="tabpanel" aria-labelledby="tab-periods" hidden><div class="analysis-block"><h3>Waste cost by buffet period</h3><p class="muted">Compare total cost and average per submitted period, including zero waste.</p><div id="cost-periods"></div></div><details class="analysis-more"><summary>Additional period metrics</summary><section class="panel"><h2>Buffet period comparison</h2><p class="muted">Observed submissions only. Average recorded weight uses all submitted periods in that group, including zero-waste periods.</p><div id="period-comparison"></div></section></details></div>
-        <div id="analysis-reasons" class="analysis-tab-panel" role="tabpanel" aria-labelledby="tab-reasons" hidden><div class="analysis-block"><h3>Waste cost by reason</h3><p class="muted">Estimated dollars by reported reason.</p><div id="cost-reasons"></div></div><details class="analysis-more"><summary>Number of item lines by reason</summary><section class="panel"><h2>Waste reasons</h2><p class="muted">Number of item lines by reason, not quantity or cost.</p><div id="reason-breakdown"></div></section></details></div>
+        <div id="analysis-reasons" class="analysis-tab-panel" role="tabpanel" aria-labelledby="tab-reasons" hidden>
+          <div class="analysis-block"><h3>Reported contributing factors</h3><p class="muted">Number of buffet periods reporting each factor. Several factors can be selected for the same period; these are observations, not attributed waste dollars.</p><p id="factor-coverage" class="notice"></p><div id="factor-breakdown"></div></div>
+          <details class="analysis-more"><summary>How to interpret these results</summary><p>Percentages use periods with an assessed factor response, including periods reporting no factors. Unknown and historical records without factor collection are excluded from the denominator. Totals may exceed 100% because periods can have multiple factors. Do not infer how much waste was caused by any particular factor.</p></details>
+        </div>
         <div id="analysis-observations" class="analysis-tab-panel" role="tabpanel" aria-labelledby="tab-observations" hidden><div class="analysis-block"><h3>Recent operational observations</h3><p class="muted">Latest five submissions in the selected range.</p><div id="recent-observations"></div></div><details class="analysis-more"><summary>Traffic observations</summary><section class="panel"><h2>Traffic observations</h2><p class="muted">Number of submitted periods per response.</p><div id="traffic-breakdown"></div></section></details></div>
       </section>
       <p class="muted">Research limitations: recorded waste only; no sales or guest counts are imported; unit costs are configured estimates. Historical completeness is not calculated because past schedule versions are not yet retained. A shortage observation is a signal, not proof of a cause.</p>
