@@ -1,4 +1,4 @@
-import {buildTrendSeries,summarizeTrendSeries,trendOptions} from "../utils/trend-analysis.js?v=9";
+import {buildTrendSeries,summarizeTrendSeries,trendOptions,automaticGrouping} from "../utils/trend-analysis.js?v=12";
 import {formatDate} from "../utils/date-display.js";
 const metricLabels={total:"Total waste cost",average:"Waste per buffet period",quantity:"Recorded quantity",shortage:"Shortage rate"};
 const money=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"});
@@ -35,7 +35,7 @@ function chart(container,series,format,group,metric,detail){
   guide.setAttribute("x1",x(i));guide.setAttribute("x2",x(i));
   for(const [j,d] of dots)d.classList.toggle("selected",i===j);
   detail.replaceChildren(node("strong",rangeLabel(rows[i])+(rows[i].partial?" · partial calendar bucket":"")));
-  for(const s of series){const r=s.rows[i];detail.append(node("span",s.label+": "+format(r.value)+" · "+r.logs+" submitted"+(metric==="shortage"?" · "+r.known+" known":"")+(r.missing?" · "+r.missing+" unpriced":"")));}
+  for(const s of series){const r=s.rows[i];detail.append(node("span",s.label+": "+format(r.value)+" · "+r.logs+" submitted"+(metric==="shortage"?" · "+r.known+" known":"")+(r.missing?" · Cost unavailable":"")));}
  }
  for(const s of series)s.rows.forEach((r,i)=>{if(r.value===null)return;const dot=svg("circle",{cx:x(i),cy:y(r.value),r:rows.length>60?2.5:4,class:"trend-point trend-series-"+s.id});dot.append(svg("title",{},s.label+" · "+rangeLabel(r)+": "+format(r.value)));dot.addEventListener("pointerenter",()=>choose(i));dot.addEventListener("click",()=>choose(i));dots.push([i,dot]);plot.append(dot);});
  container.tabIndex=0;container.setAttribute("aria-label","Trend chart; left and right arrows select dates");
@@ -43,8 +43,8 @@ function chart(container,series,format,group,metric,detail){
  container.append(plot);choose(selected);
 }
 export function mountTrend($){
- const metric=$("trend-metric"),product=$("trend-product"),group=$("trend-group"),period=$("trend-period"),plot=$("trend-chart"),tableWrap=$("trend-table"),detail=$("trend-point-detail");
- let logs=[],rates=[],filters=null,previousMetric=metric.value,initialized=false,preferredPeriod="all";
+ const metric=$("trend-metric"),product=$("trend-product"),groupButtons=$("trend-group-buttons"),period=$("trend-period"),plot=$("trend-chart"),tableWrap=$("trend-table"),detail=$("trend-point-detail");
+ let logs=[],rates=[],filters=null,previousMetric=metric.value,preferredGroup="auto",preferredPeriod="all";
  function setProducts(){
   const old=product.value;
   product.replaceChildren();
@@ -52,18 +52,24 @@ export function mountTrend($){
   else product.add(new Option("All products",""));
   if(metric.value!=="shortage")for(const p of trendOptions(logs,metric.value))product.add(new Option(p.label,p.value));
   product.disabled=metric.value==="shortage";
-  if(previousMetric===metric.value&&[...product.options].some(o=>o.value===old))product.value=old;
+  if((previousMetric===metric.value||["average","total"].includes(previousMetric)&&["average","total"].includes(metric.value))&&[...product.options].some(o=>o.value===old))product.value=old;
   previousMetric=metric.value;
  }
  function render(){
   if(!filters)return;
   const selected=metric.value,unit=selected==="quantity"?(product.value==="all_weight"?"lb":trendOptions(logs,"quantity").find(o=>o.value===product.value)?.unit||""):"";
   const format=formatter(selected,unit);
-  const series=buildTrendSeries(logs,rates,filters,{metric:selected,product:product.value,group:group.value},period.value);
+  const grouping=preferredGroup==="auto"?automaticGrouping(filters.from,filters.to):preferredGroup;
+  for(const b of groupButtons.querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.group===preferredGroup));
+  $("trend-group-hint").textContent=preferredGroup==="auto"?"Using "+grouping+" grouping":"";
+  const series=buildTrendSeries(logs,rates,filters,{metric:selected,product:product.value,group:grouping},period.value);
+  const priceWarning=$("trend-price-warning");
+  const incomplete=series.some(s=>s.rows.some(r=>r.missing));
+  priceWarning.hidden=!incomplete;priceWarning.textContent=incomplete?"Some cost estimates are unavailable. Contact the administrator to review product pricing.":"";
   const rows=series[0]?.rows||[],compare=series.length>1,tooMany=series.some(s=>s.tooMany);
   plot.replaceChildren();plot.removeAttribute("tabindex");plot.onkeydown=null;tableWrap.replaceChildren();detail.textContent="";
   const comparison=$("trend-comparison"),legend=$("trend-legend");
-  comparison.replaceChildren();legend.replaceChildren();comparison.hidden=!compare;legend.hidden=!compare;
+  comparison.replaceChildren();legend.replaceChildren();comparison.hidden=!compare;legend.hidden=!compare;comparison.classList.toggle("two-series",series.length===2);
   $("trend-highlight").hidden=compare;
   const latest=rows.findLast(r=>r.value!==null);
   $("trend-latest").textContent=latest?format(latest.value):"—";
@@ -78,31 +84,32 @@ export function mountTrend($){
    for(const s of series){
     const total=summarizeTrendSeries(s,selected);
     const card=node("div",undefined,"trend-period-card trend-series-"+s.id);card.append(node("span",s.label,"trend-period-label"),node("strong",format(total.value)),node("span",total.logs+" submitted"+(selected==="shortage"?" · "+total.known+" known":""),"muted"));
-    if(total.missing)card.append(node("span",total.missing+" unpriced lines","muted"));
+    if(total.missing)card.append(node("span","Cost unavailable","muted"));
     if(!total.logs)card.append(node("span","No records","muted"));
     comparison.append(card);
     const key=node("span",undefined,"trend-legend-item trend-series-"+s.id);key.append(node("i",undefined,"trend-swatch"),node("span",s.label));legend.append(key);
    }
   }
-  chart(plot,series,format,group.value,selected,detail);
+  chart(plot,series,format,grouping,selected,detail);
   $("trend-note").textContent=selected==="shortage"?"Shortage rate uses known responses within each buffet period, not a specific product.":selected==="quantity"?"Quantities are kept compatible: weights in pounds, counts by product and count label.":selected==="average"?"Average per submitted period, including zero waste and periods with no waste for the selected product.":"Estimated recorded waste cost at effective unit rates.";
-  $("trend-note").textContent+=" Gaps mean no submissions"+(selected==="shortage"?" or known responses":selected==="quantity"?"":" or incomplete pricing")+". Partial weeks/months are marked in the table."+(compare?" Compare averages rather than totals when periods run different numbers of times. Midday records alone do not establish profitability.":"");
+  $("trend-note").textContent+=" Gaps mean no submissions"+(selected==="shortage"?" or known responses":selected==="quantity"?"":" or incomplete pricing")+". Partial weeks/months are marked in the table."+(compare?" Compare averages rather than totals when periods run different numbers of times. Guest counts are needed to compare efficiency fairly.":"");
   if(!rows.length)return;
   const t=node("table"),head=t.createTHead().insertRow();
   const headers=compare?["Date range",...series.map(s=>s.label+" · "+metricLabels[selected])]:["Date range",metricLabels[selected],"Submitted"+(selected==="shortage"?" / known":""),"Status"];
   for(const label of headers){const th=node("th",label);th.scope="col";head.append(th);}
   const body=t.createTBody();
-  for(let i=0;i<rows.length;i++){const r=rows[i],tr=body.insertRow();const status=!r.logs?"No submissions":selected==="shortage"&&!r.known?"No known responses":r.missing?r.missing+" unpriced lines":r.partial?"Partial bucket":"Recorded";
+  for(let i=0;i<rows.length;i++){const r=rows[i],tr=body.insertRow();const status=!r.logs?"No submissions":selected==="shortage"&&!r.known?"No known responses":r.missing?"Cost unavailable":r.partial?"Partial bucket":"Recorded";
    if(compare){
     tr.insertCell().textContent=rangeLabel(r)+(r.partial?" · partial":"");
-    for(const s of series){const item=s.rows[i],cell=tr.insertCell();cell.append(node("strong",format(item.value)),node("div",item.logs+" logs"+(selected==="shortage"?" / "+item.known+" known":"")+(item.missing?" · "+item.missing+" unpriced":""),"muted"));}
+    for(const s of series){const item=s.rows[i],cell=tr.insertCell();cell.append(node("strong",format(item.value)),node("div",item.logs+" logs"+(selected==="shortage"?" / "+item.known+" known":"")+(item.missing?" · Cost unavailable":""),"muted"));}
    }else for(const val of [rangeLabel(r),format(r.value),selected==="shortage"?r.logs+" / "+r.known:r.logs,status])tr.insertCell().textContent=String(val);
   }
   tableWrap.append(t);
  }
- metric.addEventListener("change",()=>{setProducts();render();});product.addEventListener("change",render);group.addEventListener("change",render);period.addEventListener("change",()=>{preferredPeriod=period.value;render();});
+ metric.addEventListener("change",()=>{setProducts();render();});product.addEventListener("change",render);groupButtons.addEventListener("click",e=>{const b=e.target.closest("button[data-group]");if(!b)return;preferredGroup=b.dataset.group;render();});
+ $("trend-reset").addEventListener("click",()=>{metric.value="average";preferredGroup="auto";preferredPeriod="all";period.value=filters?.period||"all";setProducts();product.value="";render();});period.addEventListener("change",()=>{preferredPeriod=period.value;render();});
  return {update(nextLogs,nextRates,nextFilters){logs=nextLogs;rates=nextRates;filters=nextFilters;
  const scope=filters.period||"";period.disabled=Boolean(scope);period.value=scope||preferredPeriod;
  const scopeNote=$("trend-period-scope");scopeNote.hidden=!scope;scopeNote.textContent=scope?"The main analysis filter limits this view to one buffet period. Select All periods above to compare lunch, midday and dinner.":"";
- if(!initialized){const days=(new Date(filters.to)-new Date(filters.from))/86400000+1;group.value=days<=14?"daily":days<=62?"weekly":"monthly";initialized=true;}setProducts();render();}};
+ setProducts();render();}};
 }

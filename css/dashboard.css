@@ -113,3 +113,16 @@
 .trend-controls {grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));}
 .trend-comparison[hidden],.trend-legend[hidden],.trend-highlight[hidden] {display:none;}
 @media(max-width:420px){.trend-period-card {padding:.5rem;}.trend-comparison {gap:.35rem;}}
+
+.trend-config {border:1px solid var(--border);border-radius:10px;padding:.9rem;background:var(--bg);display:grid;gap:.65rem;}
+.trend-config-heading,.trend-group-row {display:flex;align-items:center;flex-wrap:wrap;gap:.55rem;}
+.trend-config-heading {justify-content:space-between;}
+.trend-config-heading strong,.trend-group-row>span:first-child {font-size:.86rem;}
+.trend-config-heading .button {min-height:34px;padding:.3rem .65rem;font-size:.8rem;}
+.trend-controls {grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));}
+.trend-group-buttons {display:flex;flex-wrap:wrap;gap:.35rem;}
+.trend-group-buttons .button {min-height:36px;padding:.35rem .7rem;font-size:.85rem;}
+.trend-group-buttons .button[aria-pressed="true"] {background:var(--primary);border-color:var(--primary);color:#fff;}
+#trend-group-hint {font-size:.8rem;}
+.trend-comparison.two-series {grid-template-columns:repeat(2,minmax(0,1fr));}
+#trend-price-warning {font-size:.85rem;margin:0;}

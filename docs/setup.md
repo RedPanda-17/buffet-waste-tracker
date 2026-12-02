@@ -45,3 +45,6 @@ New submissions select any observed factors once per buffet period. No reason is
 
 ## Pricing safeguards
 New products are created inactive, then priced in Product costs (inactive products are selectable), then activated. A matching effective cost is required to activate a product or insert a new waste item for its business date. Existing entries are preserved. The dashboard omits the unpriced-line count column; missing costs still produce a warning and unavailable/partial estimates.
+
+## Trend controls
+Trend controls offer Auto/Daily/Weekly/Monthly grouping, reset, single periods, all periods combined, and all two- or three-period comparisons. The main period filter remains authoritative. Guest-normalized comparisons are not available yet.

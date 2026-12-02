@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {bucketKey,buildTrend,trendOptions,buildTrendSeries,summarizeTrendSeries} from "../js/utils/trend-analysis.js";
+import {bucketKey,buildTrend,trendOptions,buildTrendSeries,summarizeTrendSeries,automaticGrouping} from "../js/utils/trend-analysis.js";
 const rate={product_id:"p",unit:"lb",count_label:null,effective_from:"2026-09-01",unit_cost:2};
 const entry=(quantity,unit="lb",label=null)=>({product_id:"p",product_name_snapshot:"Example",quantity,unit_snapshot:unit,count_label_snapshot:label});
 const log=(date,entries,shortage="no")=>({business_date:date,waste_entries:entries,shortage_observation:shortage});
@@ -32,3 +32,10 @@ test("missing rates and absent periods stay unavailable",()=>{
  assert.deepEqual(series.map(s=>summarizeTrendSeries(s,"average").value),[null,null,null]);
  assert.equal(summarizeTrendSeries(series[1],"average").missing,1);
 });
+
+test("pairwise comparison excludes the third period",()=>{
+ const logs=[{...log("2026-09-01",[entry(3)]),period:"lunch"},{...log("2026-09-01",[entry(10)]),period:"midday"},{...log("2026-09-01",[entry(5)]),period:"dinner"}];
+ const options={metric:"average",product:"",group:"daily"};
+ for(const [mode,expected] of [["lunch_dinner",["lunch","dinner"]],["lunch_midday",["lunch","midday"]],["midday_dinner",["midday","dinner"]]])assert.deepEqual(buildTrendSeries(logs,[rate],f,options,mode).map(s=>s.id),expected);
+});
+test("automatic grouping follows applied range",()=>{assert.equal(automaticGrouping("2026-09-01","2026-09-14"),"daily");assert.equal(automaticGrouping("2026-09-01","2026-09-30"),"weekly");assert.equal(automaticGrouping("2026-09-01","2026-11-30"),"monthly");});

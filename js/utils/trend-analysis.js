@@ -50,7 +50,7 @@ export function buildTrend(logs,rates,filters,{metric,product,group}){
 export const periodSeries=[{id:"lunch",label:"Lunch"},{id:"midday",label:"Midday"},{id:"dinner",label:"Dinner"}];
 export function buildTrendSeries(logs,rates,filters,options,period="all"){
  const scope=filters.period||"";
- const choices=scope?periodSeries.filter(p=>p.id===scope):period==="compare"?periodSeries:period==="all"?[{id:"all",label:"All periods"}]:periodSeries.filter(p=>p.id===period);
+ const choices=scope?periodSeries.filter(p=>p.id===scope):period==="compare"?periodSeries:period==="lunch_dinner"?periodSeries.filter(p=>p.id!=="midday"):period==="lunch_midday"?periodSeries.filter(p=>p.id!=="dinner"):period==="midday_dinner"?periodSeries.filter(p=>p.id!=="lunch"):period==="all"?[{id:"all",label:"All periods"}]:periodSeries.filter(p=>p.id===period);
  return choices.map(p=>({ ...p,...buildTrend(p.id==="all"?logs:logs.filter(l=>l.period===p.id),rates,filters,options)}));
 }
 export function summarizeTrendSeries(series,metric){
@@ -58,3 +58,5 @@ export function summarizeTrendSeries(series,metric){
  const value=!logs?null:metric==="shortage"?known?shortages/known*100:null:metric==="quantity"?quantity:missing?null:metric==="average"?cents/100/logs:cents/100;
  return {logs,known,shortages,missing,cents,value};
 }
+
+export function automaticGrouping(from,to){const days=(new Date(to+"T12:00:00Z")-new Date(from+"T12:00:00Z"))/86400000+1;return days<=14?"daily":days<=62?"weekly":"monthly";}

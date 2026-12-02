@@ -10,7 +10,7 @@ import {loadCostRates} from "../services/cost-service.js";
 import {summarizeCost,previousRange} from "../utils/cost-analysis.js";
 import {renderCost} from "../components/cost-view.js?v=11";
 import {mountDashboardTabs,mountCurrentOperations} from "../components/dashboard-tabs.js";
-import {mountTrend} from "../components/trend-view.js?v=9";
+import {mountTrend} from "../components/trend-view.js?v=12";
 const $=id=>document.getElementById(id);
 const trend=mountTrend($);
 mountDashboardTabs($("analysis-tabs"));
