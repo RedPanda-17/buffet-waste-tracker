@@ -1,4 +1,4 @@
-import {buildTrendSeries,summarizeTrendSeries,trendOptions,automaticGrouping} from "../utils/trend-analysis.js?v=12";
+import {buildTrendSeries,summarizeTrendSeries,trendOptions,automaticGrouping} from "../utils/trend-analysis.js?v=13";
 import {formatDate} from "../utils/date-display.js";
 const metricLabels={total:"Total waste cost",average:"Waste per buffet period",quantity:"Recorded quantity",shortage:"Shortage rate"};
 const money=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"});
@@ -43,8 +43,8 @@ function chart(container,series,format,group,metric,detail){
  container.append(plot);choose(selected);
 }
 export function mountTrend($){
- const metric=$("trend-metric"),product=$("trend-product"),groupButtons=$("trend-group-buttons"),period=$("trend-period"),plot=$("trend-chart"),tableWrap=$("trend-table"),detail=$("trend-point-detail");
- let logs=[],rates=[],filters=null,previousMetric=metric.value,preferredGroup="auto",preferredPeriod="all";
+ const metric=$("trend-metric"),product=$("trend-product"),groupButtons=$("trend-group-buttons"),period=$("detail-period"),plot=$("trend-chart"),tableWrap=$("trend-table"),detail=$("trend-point-detail");
+ let logs=[],rates=[],filters=null,previousMetric=metric.value,preferredGroup="auto";
  function setProducts(){
   const old=product.value;
   product.replaceChildren();
@@ -107,9 +107,7 @@ export function mountTrend($){
   tableWrap.append(t);
  }
  metric.addEventListener("change",()=>{setProducts();render();});product.addEventListener("change",render);groupButtons.addEventListener("click",e=>{const b=e.target.closest("button[data-group]");if(!b)return;preferredGroup=b.dataset.group;render();});
- $("trend-reset").addEventListener("click",()=>{metric.value="average";preferredGroup="auto";preferredPeriod="all";period.value=filters?.period||"all";setProducts();product.value="";render();});period.addEventListener("change",()=>{preferredPeriod=period.value;render();});
+ $("trend-reset").addEventListener("click",()=>{metric.value="average";preferredGroup="auto";setProducts();product.value="";render();});
  return {update(nextLogs,nextRates,nextFilters){logs=nextLogs;rates=nextRates;filters=nextFilters;
- const scope=filters.period||"";period.disabled=Boolean(scope);period.value=scope||preferredPeriod;
- const scopeNote=$("trend-period-scope");scopeNote.hidden=!scope;scopeNote.textContent=scope?"The main analysis filter limits this view to one buffet period. Select All periods above to compare lunch, midday and dinner.":"";
  setProducts();render();}};
 }

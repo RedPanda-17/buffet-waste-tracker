@@ -47,12 +47,14 @@ export function renderToday(summary,container,groups){
   container.append(section);
  }
 }
-export function renderAnalysis($,s,logs,filters,locationName){
- $("dash-scope").textContent=(locationName||"All accessible locations")+" · "+formatDate(filters.from)+" to "+formatDate(filters.to)+" · "+(periodLabels[filters.period]||"All periods");
+export function renderOverview($,s,filters,locationName){
+ $("dash-scope").textContent=(locationName||"All accessible locations")+" · "+formatDate(filters.from)+" to "+formatDate(filters.to)+" · "+"All periods";
  $("metric-shortage").textContent=pct(s.shortages.yes,s.shortages.yes+s.shortages.no);$("metric-shortage-note").textContent=s.shortages.yes+" shortage period"+(s.shortages.yes===1?"":"s");$("metric-shortage-context").textContent=(s.shortages.yes+s.shortages.no)+" known responses"+(s.shortages.unknown?" · "+s.shortages.unknown+" unknown":"");
+}
+export function renderDetailedAnalysis($,s,logs,periodIds){
  bars($("weight-products"),s.weightProducts.map(p=>({name:p.name+" · "+p.category,value:p.quantity})),"lb");
  table($("count-products"),["Product","Category","Quantity","Count unit"],s.countProducts.map(p=>[p.name,p.category,fmt(p.quantity),p.unit]));
- table($("period-comparison"),["Period","Submitted","Zero waste","Recorded lb","Avg lb / log","Shortage rate"],s.periods.map(p=>[periodLabels[p.period],p.logs,p.zero,p.logs?fmt(p.weightLb):"—",p.averageLb===null?"—":fmt(p.averageLb),pct(p.shortages,p.knownShortages)]));
+ table($("period-comparison"),["Period","Submitted","Zero waste","Recorded lb","Avg lb / log","Shortage rate"],s.periods.filter(p=>periodIds.includes(p.period)).map(p=>[periodLabels[p.period],p.logs,p.zero,p.logs?fmt(p.weightLb):"—",p.averageLb===null?"—":fmt(p.averageLb),pct(p.shortages,p.knownShortages)]));
  bars($("traffic-breakdown"),s.logs?Object.entries(s.traffic).map(([key,value])=>({name:trafficLabels[key],value})):[]);
  const factors=summarizeFactors(logs);
  $("factor-coverage").textContent=factors.assessed+" assessed periods · "+factors.none+" reported no factors · "+factors.unknown+" unknown · "+factors.legacy+" legacy / not collected";
@@ -66,5 +68,4 @@ export function renderAnalysis($,s,logs,filters,locationName){
   item.append(el("h3",log.location_name_snapshot+" · "+periodLabels[log.period]+" · "+formatDate(log.business_date)),el("div",trafficLabels[log.traffic_observation]+" · Shortages: "+log.shortage_observation+" · "+(log.zero_waste?"Zero waste":log.waste_entries.length+" item lines"),"muted"),el("p",factorText(log.period_factors),"muted"),el("p",log.period_notes),link("View submission","./history.html?log="+encodeURIComponent(log.id)));
   recent.append(item);
  }
- $("analysis-content").hidden=false;
 }

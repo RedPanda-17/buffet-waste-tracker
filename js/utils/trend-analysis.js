@@ -50,7 +50,7 @@ export function buildTrend(logs,rates,filters,{metric,product,group}){
 export const periodSeries=[{id:"lunch",label:"Lunch"},{id:"midday",label:"Midday"},{id:"dinner",label:"Dinner"}];
 export function buildTrendSeries(logs,rates,filters,options,period="all"){
  const scope=filters.period||"";
- const choices=scope?periodSeries.filter(p=>p.id===scope):period==="compare"?periodSeries:period==="lunch_dinner"?periodSeries.filter(p=>p.id!=="midday"):period==="lunch_midday"?periodSeries.filter(p=>p.id!=="dinner"):period==="midday_dinner"?periodSeries.filter(p=>p.id!=="lunch"):period==="all"?[{id:"all",label:"All periods"}]:periodSeries.filter(p=>p.id===period);
+ const choices=scope?periodSeries.filter(p=>p.id===scope):period==="all"?[{id:"all",label:"All periods"}]:periodSeries.filter(p=>selectedPeriodIds(period).includes(p.id));
  return choices.map(p=>({ ...p,...buildTrend(p.id==="all"?logs:logs.filter(l=>l.period===p.id),rates,filters,options)}));
 }
 export function summarizeTrendSeries(series,metric){
@@ -60,3 +60,16 @@ export function summarizeTrendSeries(series,metric){
 }
 
 export function automaticGrouping(from,to){const days=(new Date(to+"T12:00:00Z")-new Date(from+"T12:00:00Z"))/86400000+1;return days<=14?"daily":days<=62?"weekly":"monthly";}
+
+export function selectedPeriodIds(mode="all"){
+ const ids=periodSeries.map(p=>p.id);
+ if(mode==="all"||mode==="compare")return ids;
+ if(mode==="lunch_dinner")return ["lunch","dinner"];
+ if(mode==="lunch_midday")return ["lunch","midday"];
+ if(mode==="midday_dinner")return ["midday","dinner"];
+ return ids.filter(id=>id===mode);
+}
+export function filterDetailLogs(logs,mode){
+ const ids=selectedPeriodIds(mode);
+ return logs.filter(log=>ids.includes(log.period));
+}

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {bucketKey,buildTrend,trendOptions,buildTrendSeries,summarizeTrendSeries,automaticGrouping} from "../js/utils/trend-analysis.js";
+import {bucketKey,buildTrend,trendOptions,buildTrendSeries,summarizeTrendSeries,automaticGrouping,selectedPeriodIds,filterDetailLogs} from "../js/utils/trend-analysis.js";
 const rate={product_id:"p",unit:"lb",count_label:null,effective_from:"2026-09-01",unit_cost:2};
 const entry=(quantity,unit="lb",label=null)=>({product_id:"p",product_name_snapshot:"Example",quantity,unit_snapshot:unit,count_label_snapshot:label});
 const log=(date,entries,shortage="no")=>({business_date:date,waste_entries:entries,shortage_observation:shortage});
@@ -39,3 +39,14 @@ test("pairwise comparison excludes the third period",()=>{
  for(const [mode,expected] of [["lunch_dinner",["lunch","dinner"]],["lunch_midday",["lunch","midday"]],["midday_dinner",["midday","dinner"]]])assert.deepEqual(buildTrendSeries(logs,[rate],f,options,mode).map(s=>s.id),expected);
 });
 test("automatic grouping follows applied range",()=>{assert.equal(automaticGrouping("2026-09-01","2026-09-14"),"daily");assert.equal(automaticGrouping("2026-09-01","2026-09-30"),"weekly");assert.equal(automaticGrouping("2026-09-01","2026-11-30"),"monthly");});
+
+test("shared detailed scope matches selected trend series and preserves global records",()=>{
+ const logs=[{...log("2026-09-01",[entry(3)]),period:"lunch"},{...log("2026-09-01",[entry(10)]),period:"midday"},{...log("2026-09-01",[entry(5)]),period:"dinner"}];
+ for(const mode of ["all","compare","lunch_dinner","lunch_midday","midday_dinner","lunch","midday","dinner"]){
+  const ids=selectedPeriodIds(mode),filtered=filterDetailLogs(logs,mode);
+  assert.deepEqual(filtered.map(l=>l.period),ids);
+  const series=buildTrendSeries(logs,[rate],f,{metric:"total",product:"",group:"daily"},mode);
+  assert.equal(series.reduce((a,s)=>a+s.rows.reduce((b,r)=>b+(r.value??0),0),0),filtered.reduce((a,l)=>a+l.waste_entries[0].quantity*2,0));
+ }
+ assert.equal(logs.length,3);
+});

@@ -5,23 +5,34 @@ import {loadToday} from "../services/dashboard-service.js";
 import {localBusinessDate} from "../utils/recording.js";
 import {mountDatePresets} from "../components/date-presets.js?v=2";
 import {summarizeWaste} from "../utils/dashboard.js?v=4";
-import {renderToday,renderAnalysis} from "../components/dashboard-view.js?v=10";
+import {renderToday,renderOverview,renderDetailedAnalysis} from "../components/dashboard-view.js?v=13";
 import {loadCostRates} from "../services/cost-service.js";
 import {summarizeCost,previousRange} from "../utils/cost-analysis.js";
-import {renderCost} from "../components/cost-view.js?v=11";
+import {renderCostOverview,renderDetailedCost} from "../components/cost-view.js?v=13";
+import {selectedPeriodIds,filterDetailLogs,periodSeries} from "../utils/trend-analysis.js?v=13";
 import {mountDashboardTabs,mountCurrentOperations} from "../components/dashboard-tabs.js";
-import {mountTrend} from "../components/trend-view.js?v=12";
+import {mountTrend} from "../components/trend-view.js?v=13";
 const $=id=>document.getElementById(id);
 const trend=mountTrend($);
 mountDashboardTabs($("analysis-tabs"));
 mountCurrentOperations($("today-toggle"),$("today-locations"));
-let client,locations=[],summary=null,version=0,dateSelector;
+let client,locations=[],applied=null,version=0,dateSelector;
 function status(text,error=false){$("dashboard-status").textContent=text;$("dashboard-status").dataset.error=String(error);}
-function filters(){return {location:$("dash-location").value,from:$("dash-from").value,to:$("dash-to").value,period:$("dash-period").value};}
+function filters(){return {location:$("dash-location").value,from:$("dash-from").value,to:$("dash-to").value};}
 function historyLink(f){const params=new URLSearchParams(f);$("dash-history").href="./history.html?"+params;}
+function renderDetails(){
+ if(!applied)return;
+ const mode=$("detail-period").value,periodIds=selectedPeriodIds(mode),logs=filterDetailLogs(applied.logs,mode);
+ const labels=periodSeries.filter(p=>periodIds.includes(p.id)).map(p=>p.label);
+ $("detail-scope-note").textContent=(periodIds.length===3?"All periods":labels.join(" + "))+" · "+logs.length+" submitted period"+(logs.length===1?"":"s");
+ renderDetailedAnalysis($,summarizeWaste(logs),logs,periodIds);
+ renderDetailedCost($,summarizeCost(logs,applied.rates),periodIds);
+ trend.update(applied.logs,applied.rates,applied.filters);
+}
+$("detail-period").addEventListener("change",renderDetails);
 async function refresh(){
  const serial=++version,f=filters();
- $("analysis-content").hidden=true;summary=null;$("today-summary").replaceChildren();$("today-warning").hidden=true;$("today-locations").textContent="Loading current schedules…";
+ $("analysis-content").hidden=true;applied=null;$("today-summary").replaceChildren();$("today-warning").hidden=true;$("today-locations").textContent="Loading current schedules…";
  status("Loading dashboard…");
  if(!f.from||!f.to||f.from>f.to){status("Choose a valid date range.",true);$("today-locations").textContent="Apply a valid date range to refresh.";return;}
  historyLink(f);
@@ -32,7 +43,15 @@ async function refresh(){
  if(serial!==version)return;
  let errors=[];
  if(today.status==="fulfilled")renderToday($("today-summary"),$("today-locations"),today.value);else{$("today-locations").textContent="Current schedule could not be loaded.";errors.push(today.reason.message);}
- if(history.status==="fulfilled"){summary=summarizeWaste(history.value);renderAnalysis($,summary,history.value,f,f.location?selected[0]?.name:null);trend.update(history.value,rates.status==="fulfilled"?rates.value:[],f);if(rates.status==="fulfilled"){renderCost($,summarizeCost(history.value,rates.value),prior.status==="fulfilled"?summarizeCost(prior.value,rates.value):null,prev);}else{renderCost($,summarizeCost(history.value,[]),null,prev);errors.push("Product costs could not be loaded.");}}else errors.push(history.reason.message);
+ if(history.status==="fulfilled"){
+  const costRates=rates.status==="fulfilled"?rates.value:[];
+  if(rates.status!=="fulfilled")errors.push("Product costs could not be loaded.");
+  applied={logs:history.value,rates:costRates,filters:f};
+  renderOverview($,summarizeWaste(applied.logs),f,f.location?selected[0]?.name:null);
+  renderCostOverview($,summarizeCost(applied.logs,costRates),rates.status==="fulfilled"&&prior.status==="fulfilled"?summarizeCost(prior.value,costRates):null,prev);
+  renderDetails();
+  $("analysis-content").hidden=false;
+ }else errors.push(history.reason.message);
  status(errors.length?"Some dashboard data could not load: "+errors.join("; "):"Dashboard updated from saved records.",errors.length>0);
 }
 $("dashboard-filter").addEventListener("submit",e=>{e.preventDefault();void refresh();});

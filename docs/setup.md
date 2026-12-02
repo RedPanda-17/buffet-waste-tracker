@@ -48,3 +48,6 @@ New products are created inactive, then priced in Product costs (inactive produc
 
 ## Trend controls
 Trend controls offer Auto/Daily/Weekly/Monthly grouping, reset, single periods, all periods combined, and all two- or three-period comparisons. The main period filter remains authoritative. Guest-normalized comparisons are not available yet.
+
+## Global vs. detailed filters
+The dashboard's global filters now set location and date range only. Performance overview and its focus area always aggregate all buffet periods; the history link uses the same global scope. A single shared Buffet periods selector in Detailed analysis controls Products, Trends, Buffet periods, Waste factors and Observations. All two-period combinations are supported; non-trend tabs aggregate selected periods (the period table lists each selected period), while Trends plots the selected periods separately. Reset chart clears metric, product and grouping without changing the shared period selection. Changing the shared filter reuses the already-loaded records and never changes the overview or today's status. No schema changes.

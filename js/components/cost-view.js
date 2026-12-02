@@ -15,7 +15,7 @@ function bars(container,rows){
  const max=Math.max(1,...rows.map(x=>x.cents));
  for(const x of rows){const row=node("div",undefined,"bar-row"),p=node("progress");p.max=max;p.value=x.cents;p.setAttribute("aria-label",x.name);row.append(node("span",x.name),p,node("strong",money(x.cents)+(x.missing?"*":"")));container.append(row);}
 }
-export function renderCost($,s,prior,range){
+export function renderCostOverview($,s,prior,range){
  const complete=s.missing===0,hasData=s.logs>0,priced=s.lines>s.missing||s.lines===0;
  $("metric-cost").textContent=hasData&&priced?money(s.cents)+(complete?"":"*"):"—";
  let comparison="No prior comparison",direction="",context=s.logs+" submitted periods";
@@ -42,9 +42,11 @@ export function renderCost($,s,prior,range){
  const first=s.products.filter(p=>p.cents>0).slice(0,2),sum=first.reduce((a,p)=>a+p.cents,0);
  $("cost-insight-text").textContent=first.length?first.map(p=>p.name).join(" and ")+(first.length===1?" accounts":" account")+" for "+(sum/s.cents*100).toFixed(1)+"% of recorded waste cost ("+money(sum)+"). Review quantities, production timing and contributing factors; high unit cost alone does not indicate poor performance.":hasData?"No positive priced waste in these submissions.":"No submissions in this date range.";
  $("cost-coverage").textContent=(s.missing?"Some estimated costs are unavailable. * Partial total; contact the administrator to review pricing. ":"")+ "Estimated cost · submitted records only. Compare recording coverage and guest traffic before judging improvement.";
+}
+export function renderDetailedCost($,s,periodIds){
  bars($("cost-product-bars"),s.products.filter(p=>p.cents>0).slice(0,5));
  let cumulative=0;
  table($("cost-products"),["Product","Estimated waste","Share of recorded cost","Cumulative share"],s.products.map(p=>{cumulative+=p.cents;return [p.name,money(p.cents)+(p.missing?"*":""),percent(p.cents,s.cents),percent(cumulative,s.cents)];}));
- table($("cost-periods"),["Period","Total","Avg / log","Logs"],["lunch","midday","dinner"].map(key=>{const p=s.periods.find(x=>x.name===key);return [periodLabels[key],p?money(p.cents)+(p.missing?"*":""):"—",p&&!p.missing?money(p.cents/p.logs):"—",p?.logs||0];}));
+ table($("cost-periods"),["Period","Total","Avg / log","Logs"],periodIds.map(key=>{const p=s.periods.find(x=>x.name===key);return [periodLabels[key],p?money(p.cents)+(p.missing?"*":""):"—",p&&!p.missing?money(p.cents/p.logs):"—",p?.logs||0];}));
 
 }
