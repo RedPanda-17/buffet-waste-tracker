@@ -63,3 +63,6 @@ The recording page warns before discarding unsaved quantities/observations or le
 
 ## Pilot recorder onboarding
 Create a verified Auth account per named recorder, share credentials privately and assign the recorder role to their location in Administration > User access. Recorders land on Record Waste and see submitted/not submitted status, not past log detail, exports, costs or dashboards. Managers continue to have their assigned location dashboard/history and corrections. Deactivate a membership when a recorder leaves the study. Do not share passwords between employees.
+
+### Faster waste entry
+Recorders may leave unused products blank. Submitting a partial checklist presents the names of blank products for review and explicit confirmation before saving them as zero. An invalid number is not treated as blank, all-zero submissions remain blocked, and corrections still require explicit quantities. The saved checklist contains every product; confirmed blanks are stored as zero.

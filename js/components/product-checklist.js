@@ -1,5 +1,5 @@
-import {checklistQuantity} from "../utils/recording.js?v=15";
-export function mountProductChecklist(container,progress,products,initial=new Map()){
+import {checklistQuantity,reviewedChecklistQuantity} from "../utils/recording.js?v=22";
+export function mountProductChecklist(container,progress,products,initial=new Map(),{allowBlank=false}={}){
  container.replaceChildren();const controls=[],groups=new Map();
  function update(){
   let filled=0;
@@ -8,7 +8,7 @@ export function mountProductChecklist(container,progress,products,initial=new Ma
    if(valid)filled++;
    input.closest(".checklist-item").classList.toggle("is-complete",valid);
   }
-  progress.textContent=filled+" of "+products.length+" products completed";
+  progress.textContent=allowBlank?filled+" of "+products.length+" entered · "+controls.filter(c=>c.input.value===""&&!c.input.validity.badInput).length+" blank":filled+" of "+products.length+" products completed";
  }
  for(const product of products){
   const key=product.category_id;
@@ -22,9 +22,18 @@ export function mountProductChecklist(container,progress,products,initial=new Ma
   const name=document.createElement("strong");name.textContent=product.name;
   const unit=document.createElement("span");unit.className="unit-label";unit.textContent=product.unit==="count"?product.count_label:product.unit;
   info.append(name,unit);
-  const input=document.createElement("input");input.type="number";input.required=true;input.min="0";input.max="999999";input.step=product.unit==="count"?"1":"0.001";input.inputMode=product.unit==="count"?"numeric":"decimal";input.placeholder="Enter qty";if(initial.has(product.id))input.value=String(initial.get(product.id));
+  const input=document.createElement("input");input.type="number";input.required=!allowBlank;input.min="0";input.max="999999";input.step=product.unit==="count"?"1":"0.001";input.inputMode=product.unit==="count"?"numeric":"decimal";input.placeholder=allowBlank?"0":"Enter qty";if(initial.has(product.id))input.value=String(initial.get(product.id));
   input.addEventListener("input",update);label.append(info,input);groups.get(key).append(label);controls.push({input,product});
  }
  update();
- return {read(){return controls.map(({input,product})=>{let quantity;try{quantity=checklistQuantity(input.value,product.unit);}catch(error){input.focus();throw new Error(product.name+": "+error.message);}return {product_id:product.id,quantity,unit:product.unit,count_label:product.count_label??null};});}};
+ function readForReview(){
+  const blanks=[];
+  const items=controls.map(({input,product})=>{
+   let result;try{result=reviewedChecklistQuantity(input.value,product.unit,input.validity.badInput,allowBlank);}catch(error){input.focus();throw new Error(product.name+": "+error.message);}
+   if(result.blank)blanks.push(product.name);
+   return {product_id:product.id,quantity:result.quantity,unit:product.unit,count_label:product.count_label??null};
+  });
+  return {items,blanks};
+ }
+ return {read(){return readForReview().items;},readForReview,focusFirstBlank(){controls.find(c=>c.input.value===""&&!c.input.validity.badInput)?.input.focus();}};
 }

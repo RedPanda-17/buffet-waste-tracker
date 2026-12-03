@@ -39,3 +39,12 @@ export function suggestRecordingPeriod(periods,businessDate,timezone,now=new Dat
  const reached=periods.filter(p=>p.time&&(p.time.length===5?p.time+":00":p.time.slice(0,8))<=localTime).sort((a,b)=>b.time.localeCompare(a.time))[0];
  return reached&&!reached.submitted?reached.period:"";
 }
+
+// Blank quantities can only become zero after an explicit review at submission.
+// Browsers may expose invalid typed number text as an empty value: never treat badInput as zero.
+export function reviewedChecklistQuantity(raw,unit,badInput=false,allowBlank=false){
+ if(badInput)throw new Error("Enter a valid quantity.");
+ const blank=raw==="";
+ if(blank&&allowBlank)return {quantity:checklistQuantity("0",unit),blank:true};
+ return {quantity:checklistQuantity(raw,unit),blank:false};
+}

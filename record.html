@@ -9,8 +9,8 @@
   <link rel="stylesheet" href="./css/global.css">
   <link rel="stylesheet" href="./css/components.css">
   <link rel="stylesheet" href="./css/pages.css">
-  <link rel="stylesheet" href="./css/record.css?v=21">
-  <script type="module" src="./js/pages/record.js?v=21"></script>
+  <link rel="stylesheet" href="./css/record.css?v=22">
+  <script type="module" src="./js/pages/record.js?v=22"></script>
 </head>
 <body data-page="record">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -40,7 +40,7 @@
           <span class="record-step-number" aria-hidden="true">2</span>
           <h2>Waste items</h2>
         </div>
-        <p class="muted">Enter 0 if none. Weigh without containers.</p>
+        <p class="muted">Leave blank if none. Weigh without containers.</p>
         <div id="item-area">
           <p id="checklist-progress" class="checklist-progress" aria-live="polite"></p>
           <div id="waste-rows" class="product-checklist"></div>
@@ -62,6 +62,15 @@
         <button id="submit-waste" type="submit" class="button primary">Submit waste log</button>
       </fieldset>
     </form>
+    <dialog id="blank-review" aria-labelledby="blank-review-title">
+      <h2 id="blank-review-title">Review blank items</h2>
+      <p id="blank-review-summary"></p>
+      <p id="blank-review-names" class="blank-review-names"></p>
+      <div class="blank-review-actions">
+        <button id="blank-review-cancel" class="button" type="button" autofocus>Review items</button>
+        <button id="blank-review-confirm" class="button primary" type="button">Submit as 0</button>
+      </div>
+    </dialog>
     <section id="record-receipt" class="panel" hidden aria-live="polite"></section>
   </main>
   <footer class="app-footer">Buffet Waste Tracker · Research prototype</footer>

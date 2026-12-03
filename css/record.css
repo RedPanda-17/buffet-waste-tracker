@@ -68,3 +68,10 @@
 
 /* Empty optional hint should not take up vertical space. */
 #schedule-hint:empty {display:none;}
+
+/* Review the omitted products in one compact mobile-friendly dialog. */
+#blank-review {width:min(92%,440px);max-height:85vh;max-height:85dvh;overflow:auto;padding:1.2rem;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);color:var(--ink);box-shadow:0 12px 40px rgb(24 48 36 / 20%);}
+#blank-review::backdrop {background:rgb(15 30 23 / 45%);}
+.blank-review-names {max-height:30vh;overflow:auto;overflow-wrap:anywhere;padding:.65rem;border-radius:8px;background:var(--bg);font-size:.9rem;}
+.blank-review-actions {display:flex;gap:.5rem;flex-wrap:wrap;justify-content:flex-end;}
+.blank-review-actions .button {flex:1 1 auto;}
