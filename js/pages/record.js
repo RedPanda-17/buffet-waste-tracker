@@ -13,7 +13,7 @@ const $=id=>document.getElementById(id);
 const form=$("waste-form"),status=$("record-status"),locationSelect=$("record-location"),date=$("record-date"),period=$("record-period"),hint=$("schedule-hint"),rows=$("waste-rows"),receipt=$("record-receipt");
 const contextFields=$("record-context"),itemFields=$("record-items"),observationFields=$("record-observations");
 let access,client,catalog,factorEditor,checklist,periods=[],loading=false,saving=false,requestId=0,dirty=false,committedContext=null,autoSelected=false;
-function message(text,error=false){status.textContent=text;status.dataset.error=String(error);}
+function message(text,error=false){status.textContent=text;status.dataset.error=String(error);status.hidden=!text;}
 function selection(){return catalog?.locations.find(l=>l.id===locationSelect.value);}
 function rememberSelection(){const url=new URL(window.location.href);if(locationSelect.value)url.searchParams.set("location",locationSelect.value);else url.searchParams.delete("location");if(date.value)url.searchParams.set("date",date.value);else url.searchParams.delete("date");window.history.replaceState(null,"",url);}
 function updateControls(){
@@ -39,7 +39,7 @@ function updateHint(){
  const p=periods.find(p=>p.period===period.value);const loc=selection();
  if(!p||!loc)return;
  const late=date.value<localBusinessDate(loc.timezone);
- hint.textContent=(autoSelected?"Automatically selected "+periodLabels[p.period]+". Change the period if needed. ":"")+"Scheduled checkpoint: "+formatCheckpoint(p.time)+" local time. "+(late?"Late entry: the currently configured schedule is used for this past date. ":"")+"Submit after the buffet period ends.";
+ hint.textContent=late?"Late entry — current schedule applies.":autoSelected?"Auto-selected. Change if needed.":"";
 }
 async function refreshPeriods(){
  const serial=++requestId;loading=true;periods=[];autoSelected=false;period.replaceChildren(new Option("Loading…",""));hint.textContent="";$("period-status").replaceChildren();updateControls();
@@ -55,20 +55,20 @@ async function refreshPeriods(){
   rememberSelection();
   period.replaceChildren(new Option("Select period…",""));
   for(const p of periods){const option=new Option(periodLabels[p.period]+" · "+formatCheckpoint(p.time)+(p.submitted?" · Submitted":""),p.period);option.disabled=p.submitted;period.add(option);}
-  if(!data.schedule)hint.textContent="No weekly schedule configured for this day. Ask the administrator to set it up.";
-  else if(!periods.length)hint.textContent="No buffet recordings scheduled for this date.";
-  else if(periods.every(p=>p.submitted))hint.textContent="All scheduled periods have already been submitted.";
+  if(!data.schedule)hint.textContent="No schedule configured. Contact your administrator.";
+  else if(!periods.length)hint.textContent="No recordings scheduled.";
+  else if(periods.every(p=>p.submitted))hint.textContent="All periods submitted.";
   else {
    const suggested=suggestRecordingPeriod(periods,date.value,loc.timezone);
    if(suggested){period.value=suggested;autoSelected=true;updateHint();}
-   else hint.textContent=(data.override?"Date-specific schedule. ":"")+"Select the period you are recording. Upcoming or previously missed periods can be selected manually.";
+   else hint.textContent=data.override?"Date-specific schedule.":"";
   }
  }catch(error){if(serial===requestId){period.replaceChildren(new Option("Unable to load periods",""));message("Unable to load schedule: "+error.message,true);}}
  finally{if(serial===requestId){loading=false;rememberContext();updateControls();}}
 }
 locationSelect.addEventListener("change",()=>{if(!confirmContextChange())return;const loc=selection();if(loc)date.value=localBusinessDate(loc.timezone);receipt.hidden=true;void refreshPeriods();});
 date.addEventListener("change",()=>{if(!confirmContextChange())return;receipt.hidden=true;void refreshPeriods();});
-period.addEventListener("change",()=>{if(!confirmContextChange())return;autoSelected=false;receipt.hidden=true;rememberContext();if(period.value)updateHint();else hint.textContent="Select the buffet period you are recording.";updateControls();});
+period.addEventListener("change",()=>{if(!confirmContextChange())return;autoSelected=false;receipt.hidden=true;rememberContext();if(period.value)updateHint();else hint.textContent="";updateControls();});
 form.addEventListener("submit",async event=>{
  event.preventDefault();if(saving||loading)return;
  const p=periods.find(x=>x.period===period.value&&!x.submitted);if(!p)return;
@@ -106,7 +106,7 @@ async function start(){
   const loc=selection();if(loc){date.max=localBusinessDate(loc.timezone);const previousDate=params.get("date");date.value=previousDate&&/^\d{4}-\d{2}-\d{2}$/.test(previousDate)&&previousDate<=date.max?previousDate:date.max;}
   if(!catalog.products.length)message("No active products are configured. Ask the administrator to configure products before recording waste.",true);
   else if(catalog.products.length>200)message("Too many configured products. Ask the administrator to review the catalog.",true);
-  else message("Confirm the location, date and buffet period before recording waste.");
+  else message("");
   resetObservations();await refreshPeriods();
  }catch(error){message("Unable to load recording configuration: "+error.message,true);}
 }

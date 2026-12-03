@@ -65,3 +65,6 @@
   body[data-page="record"] #record-status {margin:.25rem 0;}
   body[data-page="record"] .period-status-row {min-width:0;overflow-wrap:anywhere;}
 }
+
+/* Empty optional hint should not take up vertical space. */
+#schedule-hint:empty {display:none;}
