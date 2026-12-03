@@ -9,8 +9,8 @@
   <link rel="stylesheet" href="./css/global.css">
   <link rel="stylesheet" href="./css/components.css">
   <link rel="stylesheet" href="./css/pages.css">
-  <link rel="stylesheet" href="./css/record.css?v=22">
-  <script type="module" src="./js/pages/record.js?v=22"></script>
+  <link rel="stylesheet" href="./css/record.css?v=23">
+  <script type="module" src="./js/pages/record.js?v=23"></script>
 </head>
 <body data-page="record">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -47,17 +47,30 @@
         </div>
       </fieldset>
       <fieldset id="record-observations" class="panel" disabled>
-        <legend class="record-step-legend">3. Buffet period observations</legend>
+        <legend class="record-step-legend">3. Buffet observations</legend>
         <div class="record-step-heading">
           <span class="record-step-number" aria-hidden="true">3</span>
-          <h2>Buffet period observations</h2>
+          <h2>Buffet observations</h2>
         </div>
         <div class="field-grid">
-          <label>Guest traffic compared with expectations<select id="traffic" required><option value="">Select…</option><option value="slower">Slower than expected</option><option value="as_expected">As expected</option><option value="busier">Busier than expected</option><option value="unknown">Unknown</option></select></label>
-          <label>Any buffet product shortages?<select id="shortage" required><option value="">Select…</option><option value="no">No</option><option value="yes">Yes</option><option value="unknown">Unknown</option></select></label>
+          <fieldset class="survey-choice" id="traffic">
+            <legend>Guest traffic</legend>
+            <div class="survey-options">
+              <label><input type="radio" name="traffic" value="slower" required><span>Slower than expected</span></label>
+              <label><input type="radio" name="traffic" value="as_expected"><span>As expected</span></label>
+              <label><input type="radio" name="traffic" value="busier"><span>Busier than expected</span></label>
+            </div>
+          </fieldset>
+          <fieldset class="survey-choice" id="shortage">
+            <legend>Any product shortages?</legend>
+            <div class="survey-options">
+              <label><input type="radio" name="shortage" value="yes" required><span>Yes</span></label>
+              <label><input type="radio" name="shortage" value="no"><span>No</span></label>
+            </div>
+          </fieldset>
         </div>
-        <div class="factor-section"><h3>What contributed to waste during this period?</h3><p class="muted">Select all that apply.</p><div id="period-factors"></div></div>
-        <label>What happened during this buffet period?<textarea id="period-notes" rows="4" required maxlength="5000" placeholder="Briefly describe what happened."></textarea></label>
+        <div class="factor-section"><h3>What contributed to waste?</h3><p class="muted">Select all that apply.</p><div id="period-factors"></div></div>
+        <label>What impacted buffet operations?<textarea id="period-notes" rows="3" required maxlength="5000" placeholder="e.g., Local tournament caused chicken shortages."></textarea></label>
         <p class="muted">No names or personal information.</p>
         <button id="submit-waste" type="submit" class="button primary">Submit waste log</button>
       </fieldset>

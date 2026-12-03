@@ -48,3 +48,8 @@ export function reviewedChecklistQuantity(raw,unit,badInput=false,allowBlank=fal
  if(blank&&allowBlank)return {quantity:checklistQuantity("0",unit),blank:true};
  return {quantity:checklistQuantity(raw,unit),blank:false};
 }
+
+// Traffic has its own survey question. Keep older factors available in history/corrections.
+const redundantRecordingFactors=new Set(["slower than expected traffic","unexpected increase in traffic","unknown"]);
+export function recordingFactors(reasons){return reasons.filter(r=>!redundantRecordingFactors.has(r.name.trim().toLowerCase()));}
+export function validSurveyChoices(traffic,shortage){return ["slower","as_expected","busier"].includes(traffic)&&["yes","no"].includes(shortage);}

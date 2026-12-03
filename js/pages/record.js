@@ -3,7 +3,7 @@ import {formatCheckpoint} from "../utils/time-display.js";
 import { initializePage } from "../core/app.js?v=18";
 import { getClient } from "../core/supabase-client.js";
 import { loadRecordingCatalog,loadRecordingPeriods,submitWasteLog } from "../services/waste-service.js?v=18";
-import { localBusinessDate,scheduledPeriods,periodLabels,suggestRecordingPeriod } from "../utils/recording.js?v=20";
+import { localBusinessDate,scheduledPeriods,periodLabels,suggestRecordingPeriod,recordingFactors,validSurveyChoices } from "../utils/recording.js?v=23";
 import {mountProductChecklist} from "../components/product-checklist.js?v=22";
 import { renderPeriodStatus } from "../components/period-status.js?v=18";
 
@@ -21,7 +21,8 @@ function updateControls(){
  contextFields.disabled=!catalog||saving;
  itemFields.disabled=!ready;observationFields.disabled=!ready;
 }
-function resetObservations(){dirty=false;factorEditor=mountFactorEditor($("period-factors"),catalog);checklist=mountProductChecklist(rows,$("checklist-progress"),catalog.products,new Map(),{allowBlank:true});$("traffic").value="";$("shortage").value="";$("period-notes").value="";}
+function resetObservations(){dirty=false;factorEditor=mountFactorEditor($("period-factors"),{...catalog,reasons:recordingFactors(catalog.reasons)});checklist=mountProductChecklist(rows,$("checklist-progress"),catalog.products,new Map(),{allowBlank:true});for(const input of observationFields.querySelectorAll('input[type="radio"]'))input.checked=false;$("period-notes").value="";}
+function surveyValue(name){return observationFields.querySelector('input[name="'+name+'"]:checked')?.value||"";}
 function contextSnapshot(){return {location:locationSelect.value,date:date.value,period:period.value};}
 function rememberContext(){committedContext=contextSnapshot();}
 function confirmContextChange(){
@@ -91,7 +92,8 @@ form.addEventListener("submit",async event=>{
  try{
   ({items,blanks}=checklist.readForReview());
   if(!items.length||!items.some(e=>e.quantity>0))throw new Error("At least one product must have recorded waste. If there truly was no waste, contact your administrator.");
-  if(!$("period-notes").value.trim())throw new Error("Describe what happened during the buffet period.");
+  if(!validSurveyChoices(surveyValue("traffic"),surveyValue("shortage")))throw new Error("Select guest traffic and shortages.");
+  if(!$("period-notes").value.trim())throw new Error("Briefly describe what impacted buffet operations.");
  }catch(error){message(error.message,true);status.scrollIntoView({block:"nearest"});return;}
  if(blanks.length){
   reviewing=true;
@@ -99,7 +101,7 @@ form.addEventListener("submit",async event=>{
   try{confirmed=await confirmBlankItems(blanks);}catch(error){message("Unable to open review. Please try again.",true);}finally{reviewing=false;}
   if(!confirmed){checklist.focusFirstBlank();return;}
  }
- const payload={p_location_id:locationSelect.value,p_business_date:date.value,p_period:p.period,p_traffic:$("traffic").value,p_shortage:$("shortage").value,p_notes:$("period-notes").value.trim(),p_zero_waste:false,p_entries:items,p_factor_ids:factorEditor.read()};
+ const payload={p_location_id:locationSelect.value,p_business_date:date.value,p_period:p.period,p_traffic:surveyValue("traffic"),p_shortage:surveyValue("shortage"),p_notes:$("period-notes").value.trim(),p_zero_waste:false,p_entries:items,p_factor_ids:factorEditor.read()};
  saving=true;updateControls();message("Saving waste log…");
  let saved=false;
  try{

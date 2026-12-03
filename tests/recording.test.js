@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {localBusinessDate,isoWeekday,scheduledPeriods,quantityValue,checklistQuantity,suggestRecordingPeriod,reviewedChecklistQuantity} from "../js/utils/recording.js";
+import {localBusinessDate,isoWeekday,scheduledPeriods,quantityValue,checklistQuantity,suggestRecordingPeriod,reviewedChecklistQuantity,recordingFactors,validSurveyChoices} from "../js/utils/recording.js";
 test("local date and weekday",()=>{assert.equal(localBusinessDate("America/Chicago",new Date("2026-12-01T03:00:00Z")),"2026-11-30");assert.equal(isoWeekday("2026-11-28"),6);});
 test("split and all-day periods",()=>{const s={buffet_mode:"split",lunch_at:"14:00",midday_at:"16:00",dinner_at:"20:00"};assert.deepEqual(scheduledPeriods(s).map(x=>x.period),["lunch","dinner"]);assert.equal(scheduledPeriods({...s,buffet_mode:"all_day"},[{period:"midday"}])[1].submitted,true);assert.deepEqual(scheduledPeriods({buffet_mode:"closed"}),[]);assert.deepEqual(scheduledPeriods(null),[]);});
 test("quantities",()=>{assert.equal(quantityValue("1.25","lb"),1.25);assert.equal(quantityValue("4","count"),4);for(const value of ["0","-2","1.2","NaN"])assert.throws(()=>quantityValue(value,"count"));assert.throws(()=>quantityValue("1.2345","oz"));});
@@ -42,4 +42,14 @@ test("recording review distinguishes blanks, entered zeros, and invalid numbers"
  assert.throws(()=>reviewedChecklistQuantity("","count",false,false));
  for(const value of ["-1","1.5","1000000","invalid"])assert.throws(()=>reviewedChecklistQuantity(value,"count",false,true));
  assert.throws(()=>reviewedChecklistQuantity("","invalid",false,true));
+});
+
+test("new survey excludes duplicate traffic and unknown factors without modifying the catalog",()=>{
+ const names=["Slower than expected traffic","Unexpected increase in traffic","Unknown","End of Buffet","Overproduction","Holding time exceeded","Quality issue","Prep error","Other"];
+ const catalog=names.map((name,id)=>({id,name}));
+ assert.deepEqual(recordingFactors(catalog).map(r=>r.name),names.slice(3));
+ assert.equal(catalog.length,9);
+ for(const traffic of ["slower","as_expected","busier"])for(const shortage of ["yes","no"])assert.equal(validSurveyChoices(traffic,shortage),true);
+ for(const traffic of ["","unknown","other"])assert.equal(validSurveyChoices(traffic,"yes"),false);
+ for(const shortage of ["","unknown","other"])assert.equal(validSurveyChoices("as_expected",shortage),false);
 });

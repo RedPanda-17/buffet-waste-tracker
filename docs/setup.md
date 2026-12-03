@@ -66,3 +66,6 @@ Create a verified Auth account per named recorder, share credentials privately a
 
 ### Faster waste entry
 Recorders may leave unused products blank. Submitting a partial checklist presents the names of blank products for review and explicit confirmation before saving them as zero. An invalid number is not treated as blank, all-zero submissions remain blocked, and corrections still require explicit quantities. The saved checklist contains every product; confirmed blanks are stored as zero.
+
+### Streamlined recording survey
+New recording screen: required unselected traffic and shortage radio choices, optional contributing-factor checkboxes (excludes slower-than-expected traffic, unexpected increase in traffic and Unknown), and required brief operational observation. A normal period may be described in one short sentence. Historical observations, catalog, correction choices and database RPC contract are unchanged for compatibility; new recording UI excludes Unknown and duplicate traffic options. No database migration.
