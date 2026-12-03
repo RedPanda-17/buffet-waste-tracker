@@ -27,3 +27,15 @@ export function checklistQuantity(raw,unit){
  const n=Number(raw);if(n>999999||(unit==="count"&&!Number.isInteger(n)))throw new Error("Use whole numbers for counts and weights with up to three decimal places.");
  return n;
 }
+
+// Suggest the latest reached checkpoint, not the oldest unfinished period.
+// Never suggest an upcoming checkpoint or silently fall back to a missed earlier one.
+export function suggestRecordingPeriod(periods,businessDate,timezone,now=new Date()){
+ const today=localBusinessDate(timezone,now);
+ const pending=periods.filter(p=>!p.submitted);
+ if(!pending.length||!businessDate||businessDate>today)return "";
+ if(businessDate<today)return pending.length===1?pending[0].period:"";
+ const localTime=new Intl.DateTimeFormat("en-GB",{timeZone:timezone,hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(now);
+ const reached=periods.filter(p=>p.time&&(p.time.length===5?p.time+":00":p.time.slice(0,8))<=localTime).sort((a,b)=>b.time.localeCompare(a.time))[0];
+ return reached&&!reached.submitted?reached.period:"";
+}
