@@ -24,7 +24,7 @@ export async function loadRecordingPeriods(client,locationId,date) {
   const [override,weekly,logs]=await Promise.all([
     result(client.from("schedule_exceptions").select("buffet_mode,lunch_at,midday_at,dinner_at").eq("location_id",locationId).eq("business_date",date).eq("active",true).maybeSingle()),
     result(client.from("weekly_schedules").select("buffet_mode,lunch_at,midday_at,dinner_at").eq("location_id",locationId).eq("iso_weekday",isoWeekday(date)).maybeSingle()),
-    result(client.from("waste_logs").select("id,period,zero_waste,submitted_at,checkpoint_at_snapshot").eq("location_id",locationId).eq("business_date",date))
+    result(client.rpc("recording_period_status",{p_location_id:locationId,p_business_date:date}))
   ]);
   return {schedule:override||weekly,logs,override:Boolean(override)};
 }

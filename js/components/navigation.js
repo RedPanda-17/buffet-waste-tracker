@@ -1,3 +1,4 @@
+import {canOpenPage,landingPage,hasManagerAccess} from "../utils/access.js?v=18";
 const routes = [
   ["dashboard", "Dashboard"],
   ["record", "Record waste"],
@@ -11,7 +12,7 @@ export function renderNavigation(container, currentPage, context = null, onSignO
   inner.className = "nav-inner";
   const brand = document.createElement("a");
   brand.className = "brand";
-  brand.href = context?.access.allowed ? "./dashboard.html" : "./index.html";
+  brand.href = context?.access.allowed ? "./"+landingPage(context.access)+".html" : "./index.html";
   brand.textContent = "Buffet Waste Tracker";
   inner.append(brand);
   if (context?.access.allowed) {
@@ -19,7 +20,7 @@ export function renderNavigation(container, currentPage, context = null, onSignO
     nav.className = "nav-links";
     nav.setAttribute("aria-label", "Main navigation");
     for (const [id, label] of routes) {
-      if (id === "admin" && !context.access.isAdmin) continue;
+      if (!canOpenPage(context.access,id)) continue;
       const link = document.createElement("a");
       link.href = "./" + id + ".html";
       link.textContent = label;
@@ -31,7 +32,7 @@ export function renderNavigation(container, currentPage, context = null, onSignO
     account.className = "account-controls";
     const role = document.createElement("span");
     role.className = "preview-label";
-    role.textContent = context.access.isAdmin ? "Study administrator" : "Location access";
+    role.textContent = context.access.isAdmin ? "Study administrator" : hasManagerAccess(context.access) ? "Location manager" : "Recorder";
     const button = document.createElement("button");
     button.className = "button";
     button.type = "button";

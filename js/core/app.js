@@ -1,7 +1,7 @@
-import { renderNavigation } from "../components/navigation.js";
+import { renderNavigation } from "../components/navigation.js?v=18";
 import { getClient } from "./supabase-client.js";
 import { getVerifiedContext, signOut } from "./auth.js";
-import { canOpenPage } from "../utils/access.js";
+import { canOpenPage,landingPage } from "../utils/access.js?v=18";
 
 export async function initializePage(page) {
   const main = document.querySelector("#main");
@@ -38,7 +38,8 @@ export async function initializePage(page) {
         return null;
       }
       if (!canOpenPage(context.access, page)) {
-        lock(context.access.allowed ? "This page is restricted to study administrators." : "Your account has not been assigned to this study. Contact the study administrator.");
+        lock(context.access.allowed ? "This page is not available to your role." : "Your account has not been assigned to this study. Contact the study administrator.");
+        if(context.access.allowed&&landingPage(context.access)==="record"){location.replace("./record.html");return null;}
         if (context.access.allowed) renderNavigation(header, page, context, logout);
         return null;
       }

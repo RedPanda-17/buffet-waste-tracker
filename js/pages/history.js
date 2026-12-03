@@ -1,5 +1,5 @@
 import {formatDate} from "../utils/date-display.js";
-import { initializePage } from "../core/app.js";
+import { initializePage } from "../core/app.js?v=18";
 import { getClient } from "../core/supabase-client.js";
 import { getVerifiedContext } from "../core/auth.js";
 import { loadRecordingCatalog } from "../services/waste-service.js?v=10";
@@ -11,6 +11,7 @@ import { renderLogDetail } from "../components/history-detail.js?v=17";
 import { buildCorrectionEditor } from "../components/correction-editor.js?v=17";
 
 import {mountFactorEditor} from "../components/factor-editor.js";
+import {canViewLocation} from "../utils/access.js?v=18";
 const $=id=>document.getElementById(id);
 let client,context,factorEditor,logs=[],detail=null,editor=null,catalog=null,busy=false,detailVersion=0,filterVersion=0;
 const status=$("history-status"),detailPanel=$("history-detail"),editorPanel=$("history-editor"),filterFields=$("history-filter-fields");
@@ -92,7 +93,7 @@ $("export-items").addEventListener("click",()=>{if(logs.length)downloadCsv(itemC
 async function start(){
   context=await initializePage("history");if(!context?.access.allowed)return;
   try{
-    client=await getClient();const locations=await loadHistoryLocations(client);
+    client=await getClient();const locations=(await loadHistoryLocations(client)).filter(l=>canViewLocation(context.access,l.id));
     for(const l of locations)$("history-location").add(new Option(l.name+(l.active?"":" (inactive)"),l.id));
     const params=new URLSearchParams(location.search),linked=params.get("log");
     if(linked&&/^[0-9a-f-]{36}$/i.test(linked)){

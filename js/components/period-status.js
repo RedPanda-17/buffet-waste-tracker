@@ -11,7 +11,7 @@ export function renderPeriodStatus(container,periods,logs,timezone){
     const sub=document.createElement("div");sub.className="muted";
     sub.textContent=log?formatSubmitted(log.submitted_at,timezone)+(p.unscheduled?" · Previously scheduled period":""):"Checkpoint: "+formatCheckpoint(p.time)+" local";
     info.append(title,sub);row.append(info);
-    if(log){const a=document.createElement("a");a.className="button";a.href="./history.html?log="+encodeURIComponent(log.id);a.textContent="View saved log";row.append(a);}
+    if(log?.id){const a=document.createElement("a");a.className="button";a.href="./history.html?log="+encodeURIComponent(log.id);a.textContent="View saved log";row.append(a);}
     container.append(row);
   }
 }

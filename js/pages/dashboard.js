@@ -1,4 +1,4 @@
-import {initializePage} from "../core/app.js";
+import {initializePage} from "../core/app.js?v=18";
 import {getClient} from "../core/supabase-client.js";
 import {loadHistoryLocations,loadHistory} from "../services/history-service.js?v=17";
 import {loadToday} from "../services/dashboard-service.js?v=17";
@@ -12,6 +12,7 @@ import {renderCostOverview,renderDetailedCost} from "../components/cost-view.js?
 import {selectedPeriodIds,filterDetailLogs,periodSeries} from "../utils/trend-analysis.js?v=13";
 import {mountDashboardTabs,mountCurrentOperations} from "../components/dashboard-tabs.js";
 import {mountTrend} from "../components/trend-view.js?v=13";
+import {canViewLocation} from "../utils/access.js?v=18";
 const $=id=>document.getElementById(id);
 const trend=mountTrend($);
 mountDashboardTabs($("analysis-tabs"));
@@ -60,7 +61,7 @@ $("dashboard-filter").addEventListener("submit",e=>{e.preventDefault();void refr
 async function start(){
  const ctx=await initializePage("dashboard");if(!ctx?.access.allowed)return;
  try{
-  client=await getClient();locations=await loadHistoryLocations(client);
+  client=await getClient();locations=(await loadHistoryLocations(client)).filter(l=>canViewLocation(ctx.access,l.id));
   for(const l of locations)$("dash-location").add(new Option(l.name+(l.active?"":" (inactive)"),l.id));
   const active=locations.filter(l=>l.active);if(active.length===1)$("dash-location").value=active[0].id;
   const getToday=()=>localBusinessDate(locations.find(l=>l.id===$("dash-location").value)?.timezone||Intl.DateTimeFormat().resolvedOptions().timeZone);

@@ -1,17 +1,18 @@
 import {formatDate} from "../utils/date-display.js";
 import {formatCheckpoint} from "../utils/time-display.js";
-import { initializePage } from "../core/app.js";
+import { initializePage } from "../core/app.js?v=18";
 import { getClient } from "../core/supabase-client.js";
-import { loadRecordingCatalog,loadRecordingPeriods,submitWasteLog } from "../services/waste-service.js?v=15";
+import { loadRecordingCatalog,loadRecordingPeriods,submitWasteLog } from "../services/waste-service.js?v=18";
 import { localBusinessDate,scheduledPeriods,periodLabels } from "../utils/recording.js";
 import {mountProductChecklist} from "../components/product-checklist.js?v=17";
-import { renderPeriodStatus } from "../components/period-status.js?v=5";
+import { renderPeriodStatus } from "../components/period-status.js?v=18";
 
 import {mountFactorEditor} from "../components/factor-editor.js";
+import {canViewLocation} from "../utils/access.js?v=18";
 const $=id=>document.getElementById(id);
 const form=$("waste-form"),status=$("record-status"),locationSelect=$("record-location"),date=$("record-date"),period=$("record-period"),hint=$("schedule-hint"),rows=$("waste-rows"),receipt=$("record-receipt");
 const contextFields=$("record-context"),itemFields=$("record-items"),observationFields=$("record-observations");
-let client,catalog,factorEditor,checklist,periods=[],loading=false,saving=false,requestId=0,dirty=false,committedContext=null;
+let access,client,catalog,factorEditor,checklist,periods=[],loading=false,saving=false,requestId=0,dirty=false,committedContext=null;
 function message(text,error=false){status.textContent=text;status.dataset.error=String(error);}
 function selection(){return catalog?.locations.find(l=>l.id===locationSelect.value);}
 function rememberSelection(){const url=new URL(window.location.href);if(locationSelect.value)url.searchParams.set("location",locationSelect.value);else url.searchParams.delete("location");if(date.value)url.searchParams.set("date",date.value);else url.searchParams.delete("date");window.history.replaceState(null,"",url);}
@@ -83,14 +84,14 @@ form.addEventListener("submit",async event=>{
   const text=document.createElement("p");text.textContent=selection().name+" · "+formatDate(payload.p_business_date)+" · "+periodLabels[p.period]+" · "+(items.length+" products checked · "+items.filter(e=>e.quantity>0).length+" with waste");
   const ref=document.createElement("p");ref.className="muted";ref.textContent="Submission reference: "+id;
   const link=document.createElement("a");link.className="button";link.href="./history.html?log="+encodeURIComponent(id);link.textContent="View saved submission";
-  receipt.append(h,text,ref,link);receipt.hidden=false;receipt.scrollIntoView({block:"nearest"});
+  receipt.append(h,text,ref);if(canViewLocation(access,payload.p_location_id))receipt.append(link);receipt.hidden=false;receipt.scrollIntoView({block:"nearest"});
   resetObservations();message("Submission saved successfully.");
   await refreshPeriods();
  }catch(error){message(saved?"Saved, but the schedule could not refresh. Reload before recording again.":"Could not save: "+error.message+" Your entries have been retained. If the connection was interrupted, check the period status before retrying.",true);}
  finally{saving=false;updateControls();}
 });
 async function start(){
- const ctx=await initializePage("record");if(!ctx?.access.allowed)return;
+ const ctx=await initializePage("record");if(!ctx?.access.allowed)return;access=ctx.access;
  try{
   client=await getClient();catalog=await loadRecordingCatalog(client);
   locationSelect.replaceChildren(new Option("Select location…",""));

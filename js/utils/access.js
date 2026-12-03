@@ -6,5 +6,13 @@ export function resolveAccess(admin, memberships) {
 }
 
 export function canOpenPage(access,page) {
-  return Boolean(access?.allowed && (page !== "admin" || access.isAdmin === true));
+  if(!access?.allowed)return false;
+  if(page==="record")return true;
+  if(page==="admin")return access.isAdmin===true;
+  if(page==="dashboard"||page==="history")return hasManagerAccess(access);
+  return false;
 }
+
+export function hasManagerAccess(access){return Boolean(access?.isAdmin||access?.memberships?.some(m=>m.active&&m.role==="manager"));}
+export function canViewLocation(access,id){return Boolean(access?.isAdmin||access?.memberships?.some(m=>m.active&&m.role==="manager"&&m.location_id===id));}
+export function landingPage(access){return access?.allowed&&!hasManagerAccess(access)?"record":"dashboard";}
