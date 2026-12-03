@@ -54,12 +54,14 @@ begin
  perform public.submit_waste_log_v3(loc,d-14,'lunch','as_expected','no','Inactive override ignored',false,items,'{}'::uuid[]);
  set constraints all immediate;
  begin update public.waste_logs set period_notes='Changed' where id=v_log; raise exception 'Direct write accepted'; exception when insufficient_privilege then null; end;
+ set constraints all deferred;
  perform set_config('request.jwt.claim.sub',u::text,true);
  perform set_config('request.jwt.claims',json_build_object('sub',u,'role','authenticated')::text,true);
  begin perform public.submit_waste_log_v3(loc,d,'dinner','slower','no','Unassigned',false,items,'{}'::uuid[]); raise exception 'Unassigned accepted'; exception when insufficient_privilege then null; end;
  perform set_config('request.jwt.claim.sub',a::text,true);
  perform set_config('request.jwt.claims',json_build_object('sub',a,'role','authenticated')::text,true);
  perform public.submit_waste_log_v3(otherloc,d,'lunch','unknown','unknown','Admin test',false,items,'{}'::uuid[]);
+ set constraints all immediate;
  execute 'reset role';
  execute 'set local role anon';
  begin perform public.submit_waste_log_v3(loc,d,'dinner','slower','no','Anon',false,items,'{}'::uuid[]); raise exception 'Anonymous accepted'; exception when insufficient_privilege then null; end;
