@@ -4,14 +4,14 @@ import { initializePage } from "../core/app.js";
 import { getClient } from "../core/supabase-client.js";
 import { loadRecordingCatalog,loadRecordingPeriods,submitWasteLog } from "../services/waste-service.js?v=15";
 import { localBusinessDate,scheduledPeriods,periodLabels } from "../utils/recording.js";
-import {mountProductChecklist} from "../components/product-checklist.js";
+import {mountProductChecklist} from "../components/product-checklist.js?v=17";
 import { renderPeriodStatus } from "../components/period-status.js?v=5";
 
 import {mountFactorEditor} from "../components/factor-editor.js";
 const $=id=>document.getElementById(id);
 const form=$("waste-form"),status=$("record-status"),locationSelect=$("record-location"),date=$("record-date"),period=$("record-period"),hint=$("schedule-hint"),rows=$("waste-rows"),receipt=$("record-receipt");
 const contextFields=$("record-context"),itemFields=$("record-items"),observationFields=$("record-observations");
-let client,catalog,factorEditor,checklist,periods=[],loading=false,saving=false,requestId=0;
+let client,catalog,factorEditor,checklist,periods=[],loading=false,saving=false,requestId=0,dirty=false,committedContext=null;
 function message(text,error=false){status.textContent=text;status.dataset.error=String(error);}
 function selection(){return catalog?.locations.find(l=>l.id===locationSelect.value);}
 function rememberSelection(){const url=new URL(window.location.href);if(locationSelect.value)url.searchParams.set("location",locationSelect.value);else url.searchParams.delete("location");if(date.value)url.searchParams.set("date",date.value);else url.searchParams.delete("date");window.history.replaceState(null,"",url);}
@@ -20,7 +20,20 @@ function updateControls(){
  contextFields.disabled=!catalog||saving;
  itemFields.disabled=!ready;observationFields.disabled=!ready;
 }
-function resetObservations(){factorEditor=mountFactorEditor($("period-factors"),catalog);checklist=mountProductChecklist(rows,$("checklist-progress"),catalog.products);$("traffic").value="";$("shortage").value="";$("period-notes").value="";}
+function resetObservations(){dirty=false;factorEditor=mountFactorEditor($("period-factors"),catalog);checklist=mountProductChecklist(rows,$("checklist-progress"),catalog.products);$("traffic").value="";$("shortage").value="";$("period-notes").value="";}
+function contextSnapshot(){return {location:locationSelect.value,date:date.value,period:period.value};}
+function rememberContext(){committedContext=contextSnapshot();}
+function confirmContextChange(){
+ if(!dirty)return true;
+ if(window.confirm("Discard the unsaved waste quantities and observations, and change the recording details?")){resetObservations();return true;}
+ if(committedContext){locationSelect.value=committedContext.location;date.value=committedContext.date;period.value=committedContext.period;}
+ return false;
+}
+for(const field of [itemFields,observationFields]){
+ field.addEventListener("input",()=>{dirty=true;});
+ field.addEventListener("change",()=>{dirty=true;});
+}
+window.addEventListener("beforeunload",event=>{if(dirty){event.preventDefault();event.returnValue="";}});
 function updateHint(){
  const p=periods.find(p=>p.period===period.value);const loc=selection();
  if(!p||!loc)return;
@@ -46,11 +59,11 @@ async function refreshPeriods(){
   else if(periods.every(p=>p.submitted))hint.textContent="All scheduled periods have already been submitted.";
   else hint.textContent=(data.override?"Date-specific schedule. ":"")+"Select a period after recording its discarded food.";
  }catch(error){if(serial===requestId){period.replaceChildren(new Option("Unable to load periods",""));message("Unable to load schedule: "+error.message,true);}}
- finally{if(serial===requestId){loading=false;updateControls();}}
+ finally{if(serial===requestId){loading=false;rememberContext();updateControls();}}
 }
-locationSelect.addEventListener("change",()=>{const loc=selection();if(loc)date.value=localBusinessDate(loc.timezone);receipt.hidden=true;void refreshPeriods();});
-date.addEventListener("change",()=>{receipt.hidden=true;void refreshPeriods();});
-period.addEventListener("change",()=>{receipt.hidden=true;updateHint();updateControls();});
+locationSelect.addEventListener("change",()=>{if(!confirmContextChange())return;const loc=selection();if(loc)date.value=localBusinessDate(loc.timezone);receipt.hidden=true;void refreshPeriods();});
+date.addEventListener("change",()=>{if(!confirmContextChange())return;receipt.hidden=true;void refreshPeriods();});
+period.addEventListener("change",()=>{if(!confirmContextChange())return;receipt.hidden=true;rememberContext();updateHint();updateControls();});
 form.addEventListener("submit",async event=>{
  event.preventDefault();if(saving||loading)return;
  const p=periods.find(x=>x.period===period.value&&!x.submitted);if(!p)return;

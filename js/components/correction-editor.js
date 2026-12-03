@@ -1,5 +1,6 @@
 import { quantityValue } from "../utils/recording.js";
-import { unitLabel } from "../utils/history.js";
+import { unitLabel,currentChecklist } from "../utils/history.js?v=17";
+import {mountProductChecklist} from "./product-checklist.js?v=17";
 import { createWasteEntry } from "./waste-entry.js?v=10";
 function existingEntry(entry,catalog,onRemove){
   const element=document.createElement("div");element.className="waste-row";
@@ -14,6 +15,14 @@ function existingEntry(entry,catalog,onRemove){
 }
 export function buildCorrectionEditor(container,log,catalog,onChange){
   container.replaceChildren();let rows=[];
+  const checked=currentChecklist(log);
+  if(checked){
+    const progress=document.createElement("p");progress.className="muted";
+    const list=document.createElement("div");list.className="product-checklist";container.append(progress,list);
+    const products=checked.map(p=>({id:p.product_id,category_id:p.category_name_snapshot,category:p.category_name_snapshot,name:p.product_name_snapshot,unit:p.unit_snapshot,count_label:p.count_label_snapshot}));
+    const checklist=mountProductChecklist(list,progress,products,new Map(checked.map(p=>[p.product_id,p.quantity])));
+    return {full:true,addNew(){},count(){return products.length;},setZero(){},read(){return checklist.read();}};
+  }
   function add(factory){if(rows.length>=200)return;const row=factory(()=>{rows=rows.filter(x=>x!==row);onChange();});rows.push(row);container.append(row.element);}
   for(const e of log.waste_entries)add(remove=>existingEntry(e,catalog,remove));
   return {addNew(){add(remove=>createWasteEntry(catalog,remove));onChange();},count(){return rows.length;},setZero(zero){for(const row of rows)for(const el of row.element.querySelectorAll("input,select,button"))el.disabled=zero;},read(){return rows.map(r=>r.read());}};

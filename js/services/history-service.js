@@ -10,14 +10,17 @@ export async function loadHistoryLocations(client) {
     rows.push(...data);if(data.length<500)return rows;
   }
 }
-export async function loadHistory(client,filters={}) {
+const analysisFields="id,location_name_snapshot,business_date,period,traffic_observation,shortage_observation,period_notes,period_factors,zero_waste,waste_entries(product_id,product_name_snapshot,category_name_snapshot,unit_snapshot,count_label_snapshot,quantity,reason_name_snapshot)";
+const priorFields="business_date,period,waste_entries(product_id,product_name_snapshot,unit_snapshot,count_label_snapshot,quantity)";
+export async function loadHistory(client,filters={},options={}) {
   const rows=[];
   for(let start=0;;start+=200){
-    let query=client.from("waste_logs").select("*,waste_entries(*),correction_history(id)").order("business_date",{ascending:false}).order("submitted_at",{ascending:false}).order("id");
+    let query=client.from("waste_logs").select(options.analysis==="prior"?priorFields:options.analysis?analysisFields:"*,waste_entries(*),correction_history(id)").order("business_date",{ascending:false}).order("submitted_at",{ascending:false}).order("id");
     if(filters.location)query=query.eq("location_id",filters.location);
     if(filters.from)query=query.gte("business_date",filters.from);
     if(filters.to)query=query.lte("business_date",filters.to);
     if(filters.period)query=query.eq("period",filters.period);
+    if(options.signal)query=query.abortSignal(options.signal);
     const data=await result(query.range(start,start+199));
     rows.push(...data);if(data.length<200)return rows;
   }

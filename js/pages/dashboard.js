@@ -1,7 +1,7 @@
 import {initializePage} from "../core/app.js";
 import {getClient} from "../core/supabase-client.js";
-import {loadHistoryLocations,loadHistory} from "../services/history-service.js";
-import {loadToday} from "../services/dashboard-service.js";
+import {loadHistoryLocations,loadHistory} from "../services/history-service.js?v=17";
+import {loadToday} from "../services/dashboard-service.js?v=17";
 import {localBusinessDate} from "../utils/recording.js";
 import {mountDatePresets} from "../components/date-presets.js?v=2";
 import {summarizeWaste} from "../utils/dashboard.js?v=4";
@@ -16,7 +16,7 @@ const $=id=>document.getElementById(id);
 const trend=mountTrend($);
 mountDashboardTabs($("analysis-tabs"));
 mountCurrentOperations($("today-toggle"),$("today-locations"));
-let client,locations=[],applied=null,version=0,dateSelector;
+let client,locations=[],applied=null,version=0,dateSelector,refreshController;
 function status(text,error=false){$("dashboard-status").textContent=text;$("dashboard-status").dataset.error=String(error);}
 function filters(){return {location:$("dash-location").value,from:$("dash-from").value,to:$("dash-to").value};}
 function historyLink(f){const params=new URLSearchParams(f);$("dash-history").href="./history.html?"+params;}
@@ -32,14 +32,16 @@ function renderDetails(){
 $("detail-period").addEventListener("change",renderDetails);
 async function refresh(){
  const serial=++version,f=filters();
+ refreshController?.abort();refreshController=new AbortController();const signal=refreshController.signal;
  $("analysis-content").hidden=true;applied=null;$("today-summary").replaceChildren();$("today-warning").hidden=true;$("today-locations").textContent="Loading current schedules…";
  status("Loading dashboard…");
  if(!f.from||!f.to||f.from>f.to){status("Choose a valid date range.",true);$("today-locations").textContent="Apply a valid date range to refresh.";return;}
+ if((new Date(f.to+"T12:00:00Z")-new Date(f.from+"T12:00:00Z"))/86400000>=366){status("Select at most 366 days for dashboard analysis.",true);$("today-locations").textContent="Apply a shorter date range to refresh.";return;}
  historyLink(f);
  const selected=locations.filter(l=>!f.location||l.id===f.location);
  const active=selected.filter(l=>l.active);
  const prev=previousRange(f.from,f.to);
- const [today,history,rates,prior]=await Promise.allSettled([loadToday(client,active),loadHistory(client,f),loadCostRates(client),loadHistory(client,{...f,...prev})]);
+ const [today,history,rates,prior]=await Promise.allSettled([loadToday(client,active,new Date(),signal),loadHistory(client,f,{analysis:true,signal}),loadCostRates(client),loadHistory(client,{...f,...prev},{analysis:"prior",signal})]);
  if(serial!==version)return;
  let errors=[];
  if(today.status==="fulfilled")renderToday($("today-summary"),$("today-locations"),today.value);else{$("today-locations").textContent="Current schedule could not be loaded.";errors.push(today.reason.message);}

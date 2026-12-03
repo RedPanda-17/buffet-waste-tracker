@@ -1,6 +1,6 @@
 import {formatDate} from "../utils/date-display.js";
 import {formatCheckpoint} from "../utils/time-display.js";
-import {trafficLabels,shortageLabels,periodLabels,unitLabel,formatSubmitted} from "../utils/history.js?v=5";
+import {trafficLabels,shortageLabels,periodLabels,unitLabel,formatSubmitted,currentChecklist} from "../utils/history.js?v=17";
 import {factorText} from "../utils/factors.js";
 function node(tag,text,cls){const el=document.createElement(tag);if(text!==undefined)el.textContent=String(text);if(cls)el.className=cls;return el;}
 function grid(values){const dl=node("dl",undefined,"detail-grid");for(const [key,value] of values){const box=node("div");box.append(node("dt",key),node("dd",value??"—"));dl.append(box);}return dl;}
@@ -15,7 +15,7 @@ export function itemTable(entries,zero){
 }
 function observations(log,entries){
   const section=node("div");
-  section.append(grid([["Traffic",trafficLabels[log.traffic_observation]],["Shortages",shortageLabels[log.shortage_observation]],["Waste status",log.zero_waste?"Zero waste":"Items recorded"]]),node("h3","Contributing factors"),node("p",factorText(log.period_factors),"muted"),node("h3","Period observations"),node("p",log.period_notes,"history-note"),itemTable(entries,log.zero_waste));
+  section.append(grid([["Traffic",trafficLabels[log.traffic_observation]],["Shortages",shortageLabels[log.shortage_observation]],["Waste status",log.zero_waste?"Zero waste":"Items recorded"]]),node("h3","Contributing factors"),node("p",factorText(log.period_factors),"muted"),node("h3","Period observations"),node("p",log.period_notes,"history-note"),itemTable(currentChecklist({...log,waste_entries:entries})??entries,log.zero_waste));
   return section;
 }
 export function renderLogDetail(container,log,{allowCorrection,onCorrect,onClose}){

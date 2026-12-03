@@ -9,9 +9,9 @@
   <link rel="stylesheet" href="./css/global.css">
   <link rel="stylesheet" href="./css/components.css">
   <link rel="stylesheet" href="./css/pages.css">
-  <link rel="stylesheet" href="./css/record.css?v=10">
+  <link rel="stylesheet" href="./css/record.css?v=16">
   <link rel="stylesheet" href="./css/history.css">
-  <script type="module" src="./js/pages/history.js?v=15"></script>
+  <script type="module" src="./js/pages/history.js?v=17"></script>
 </head>
 <body data-page="history">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -36,7 +36,7 @@
     </section>
     <section class="panel" aria-labelledby="submissions-title">
       <div class="history-heading"><div><h2 id="submissions-title">Submissions</h2><p id="history-count" class="muted"></p></div><div class="history-actions"><button id="export-logs" class="button" type="button" disabled>Export period CSV</button><button id="export-items" class="button" type="button" disabled>Export item CSV</button></div></div>
-      <p class="muted">Exports contain the displayed filter results. The period file includes zero-waste submissions; the item file contains one row per wasted item. Join by Log ID in Excel.</p>
+      <p class="muted">Exports contain the displayed filter results. The period file includes zero-waste submissions; the item file includes explicitly assessed zero quantities for checklist records and positive items only for older records. Join by Log ID in Excel.</p>
       <div id="history-list"></div>
     </section>
     <section class="panel" id="history-detail" hidden aria-live="polite"></section>

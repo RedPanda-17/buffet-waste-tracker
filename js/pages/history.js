@@ -3,12 +3,12 @@ import { initializePage } from "../core/app.js";
 import { getClient } from "../core/supabase-client.js";
 import { getVerifiedContext } from "../core/auth.js";
 import { loadRecordingCatalog } from "../services/waste-service.js?v=10";
-import { loadHistoryLocations,loadHistory,loadLogDetail,correctWasteLog } from "../services/history-service.js?v=10";
+import { loadHistoryLocations,loadHistory,loadLogDetail,correctWasteLog } from "../services/history-service.js?v=17";
 import { periodLabels,formatSubmitted,canCorrect } from "../utils/history.js?v=5";
 import { localBusinessDate } from "../utils/recording.js";
-import { periodCsv,itemCsv,downloadCsv } from "../utils/csv-export.js?v=10";
-import { renderLogDetail } from "../components/history-detail.js?v=15";
-import { buildCorrectionEditor } from "../components/correction-editor.js?v=10";
+import { periodCsv,itemCsv,downloadCsv } from "../utils/csv-export.js?v=17";
+import { renderLogDetail } from "../components/history-detail.js?v=17";
+import { buildCorrectionEditor } from "../components/correction-editor.js?v=17";
 
 import {mountFactorEditor} from "../components/factor-editor.js";
 const $=id=>document.getElementById(id);
@@ -53,7 +53,9 @@ async function openDetail(id){
 }
 function syncEditor(){
   if(!editor)return;const zero=$("correct-zero").checked;
-  $("correct-item-area").hidden=zero;editor.setZero(zero);
+  $("correct-zero").closest("label").hidden=Boolean(editor.full);
+  $("correct-add").hidden=Boolean(editor.full);
+  $("correct-item-area").hidden=zero&&!editor.full;editor.setZero(zero&&!editor.full);
   $("correct-add").disabled=zero||editor.count()>=200||!catalog?.products.length;
 }
 async function openEditor(){
@@ -62,7 +64,7 @@ async function openEditor(){
     const current=await getVerifiedContext(client);if(!current||!canCorrect(current.access,target))throw new Error("You no longer have permission to correct this submission.");
     catalog=await loadRecordingCatalog(client);if(detail!==target)return;
     $("correct-traffic").value=target.traffic_observation;$("correct-shortage").value=target.shortage_observation;
-    $("correct-notes").value=target.period_notes;$("correct-zero").checked=target.zero_waste;$("correct-reason").value="";
+    $("correct-notes").value=target.period_notes;$("correct-zero").checked=target.zero_waste&&!Array.isArray(target.original_product_checklist);$("correct-reason").value="";
     factorEditor=mountFactorEditor($("correct-factors"),catalog,target.period_factors??null);
     editor=buildCorrectionEditor($("correct-rows"),target,catalog,syncEditor);syncEditor();editMsg("");editorPanel.hidden=false;editorPanel.scrollIntoView({block:"nearest"});
   }catch(error){msg(error.message,true);}
@@ -73,7 +75,7 @@ $("correct-cancel").addEventListener("click",()=>{if(!busy)closeEditor();});
 $("correction-form").addEventListener("submit",async event=>{
   event.preventDefault();if(busy||!editor||!detail)return;
   let entries;
-  try{entries=$("correct-zero").checked?[]:editor.read();if(!$("correct-zero").checked&&!entries.length)throw new Error("Add an item or select zero waste.");if(!$("correct-notes").value.trim()||!$("correct-reason").value.trim())throw new Error("Enter observations and a correction reason.");}
+  try{entries=$("correct-zero").checked?[]:editor.read();if(editor.full&&!entries.some(e=>e.quantity>0))throw new Error("At least one product must have recorded waste. Contact the study administrator if there truly was none.");if(!$("correct-zero").checked&&!entries.length)throw new Error("Add an item or select zero waste.");if(!$("correct-notes").value.trim()||!$("correct-reason").value.trim())throw new Error("Enter observations and a correction reason.");}
   catch(error){editMsg(error.message,true);return;}
   const id=detail.id;const payload={p_log_id:id,p_expected_revision:detail.correction_history.length,p_traffic:$("correct-traffic").value,p_shortage:$("correct-shortage").value,p_notes:$("correct-notes").value.trim(),p_zero_waste:$("correct-zero").checked,p_entries:entries,p_reason:$("correct-reason").value.trim(),p_factor_ids:factorEditor.read()};
   busy=true;$("correction-fields").disabled=true;$("correct-save").disabled=true;$("correct-cancel").disabled=true;editMsg("Saving correction…");

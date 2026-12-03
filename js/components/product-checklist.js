@@ -1,5 +1,5 @@
 import {checklistQuantity} from "../utils/recording.js?v=15";
-export function mountProductChecklist(container,progress,products){
+export function mountProductChecklist(container,progress,products,initial=new Map()){
  container.replaceChildren();const controls=[],groups=new Map();
  function update(){
   let filled=0;
@@ -22,7 +22,7 @@ export function mountProductChecklist(container,progress,products){
   const name=document.createElement("strong");name.textContent=product.name;
   const unit=document.createElement("span");unit.className="unit-label";unit.textContent=product.unit==="count"?product.count_label:product.unit;
   info.append(name,unit);
-  const input=document.createElement("input");input.type="number";input.required=true;input.min="0";input.max="999999";input.step=product.unit==="count"?"1":"0.001";input.inputMode=product.unit==="count"?"numeric":"decimal";input.placeholder="Enter qty";
+  const input=document.createElement("input");input.type="number";input.required=true;input.min="0";input.max="999999";input.step=product.unit==="count"?"1":"0.001";input.inputMode=product.unit==="count"?"numeric":"decimal";input.placeholder="Enter qty";if(initial.has(product.id))input.value=String(initial.get(product.id));
   input.addEventListener("input",update);label.append(info,input);groups.get(key).append(label);controls.push({input,product});
  }
  update();
