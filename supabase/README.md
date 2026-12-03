@@ -22,3 +22,6 @@ Atomic submission RPC applied. Its public invoker wrapper is granted only to aut
 
 ## Historical correction migration
 Applied audited_waste_corrections. The public invoker RPC is authenticated-only and private implementation enforces current admin or assigned-manager access, confirmed account, revision check, historical measurement preservation, positive quantities, zero-waste consistency and required correction reason. Correction history contains full before/after log and entry snapshots. Direct waste table writes remain denied. tests/waste_corrections.sql passed and temporary fixtures rolled back. Existing live test submissions were not altered. Security advisor reports only existing leaked-password protection warning.
+
+## Pilot integrity migration
+Obsolete submit v1/v2 and correct v1 wrappers and private functions are revoked from browser roles. Current correct v2 supports exact original checklists, while legacy correction behavior is retained. Add date/order index for cross-location history. To roll back, restore the previous `waste_private.correct_waste_log_v2` definition from the period-factors migration and original authenticated execution grants (only if approved; this reopens obsolete routes). Existing rows are not modified.
