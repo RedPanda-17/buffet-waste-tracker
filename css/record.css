@@ -45,3 +45,23 @@
 .record-step-number {display:grid;place-items:center;flex:0 0 2rem;width:2rem;height:2rem;border-radius:8px;background:var(--accent);color:var(--primary-dark);font-size:.95rem;font-weight:750;line-height:1;}
 .record-step-heading h2 {font-size:clamp(1.08rem,2vw,1.25rem);font-weight:720;letter-spacing:-.015em;line-height:1.3;margin:0;}
 @media(max-width:700px){.record-step-heading {gap:.6rem;padding-bottom:.75rem;margin-bottom:.85rem;}}
+
+/* Mobile recording: constrain native iOS date controls to their grid cell.
+   Preserve the native date picker and avoid Safari focus zoom on small screens. */
+@media (max-width:700px) {
+  body[data-page="record"] #waste-form {grid-template-columns:minmax(0,1fr);}
+  body[data-page="record"] #waste-form fieldset {width:100%;max-width:100%;padding:1rem;}
+  body[data-page="record"] #waste-form .field-grid {grid-template-columns:minmax(0,1fr);gap:.65rem;}
+  body[data-page="record"] #waste-form label {min-width:0;}
+  body[data-page="record"] #waste-form .field-grid label {margin-bottom:.15rem;}
+  body[data-page="record"] #waste-form input:not([type="checkbox"]),
+  body[data-page="record"] #waste-form select,
+  body[data-page="record"] #waste-form textarea {min-width:0;max-width:100%;width:100%;font-size:16px;min-height:44px;}
+  body[data-page="record"] #record-date {display:block;-webkit-appearance:none;appearance:none;box-sizing:border-box;margin:0;text-align:left;}
+  body[data-page="record"] #record-date::-webkit-date-and-time-value {text-align:left;min-width:0;margin:0;}
+  body[data-page="record"] #record-date::-webkit-datetime-edit {padding:0;}
+  body[data-page="record"] .checklist-item {grid-template-columns:minmax(0,1fr) minmax(72px,100px);}
+  body[data-page="record"] .checklist-items {min-width:0;}
+  body[data-page="record"] #record-status {margin:.25rem 0;}
+  body[data-page="record"] .period-status-row {min-width:0;overflow-wrap:anywhere;}
+}
