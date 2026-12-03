@@ -16,6 +16,8 @@ begin
   begin perform public.submit_waste_log_v3(l,d,'lunch','as_expected','no','Test',false,zeros,'{}');raise exception 'All zero allowed';exception when check_violation then null;end;
   begin perform public.submit_waste_log_v3(l,d,'lunch','as_expected','no','Test',false,jsonb_set(items,'{0,quantity}','-1'),'{}');raise exception 'Negative allowed';exception when check_violation then null;end;
   logid:=public.submit_waste_log_v3(l,d,'lunch','as_expected','no','Test',false,items,'{}');
+  if not exists(select 1 from public.recording_period_status(l,d) s where s.period='lunch' and s.id is null) then raise exception 'Recorder status missing';end if;
+  perform set_config('request.jwt.claim.sub',a::text,true);
   if (select jsonb_array_length(original_product_checklist) from public.waste_logs where id=logid)<>n or (select count(*) from public.waste_entries where log_id=logid)<>1 then raise exception 'Checklist storage mismatch';end if;
   if (select count(*) from public.waste_logs w cross join lateral jsonb_array_elements(w.original_product_checklist) j where w.id=logid and (j->>'quantity')::numeric=0)<>n-1 then raise exception 'Zeros missing';end if;
   set constraints all immediate;

@@ -32,6 +32,8 @@ begin
  begin perform public.correct_waste_log(first_log,1,'as_expected','no','Legacy',true,'[]','Legacy');raise exception 'Legacy correction accessible';exception when insufficient_privilege then null;end;
  if (select count(*) from public.waste_logs where business_date=d and location_id<>first_loc and location_name_snapshot like 'TEST PILOT %')<>0 then raise exception 'Cross-location access';end if;
  perform set_config('request.jwt.claim.sub',r::text,true);
+ if exists(select 1 from public.waste_logs where id=first_log) or exists(select 1 from public.waste_entries where log_id=first_log) or exists(select 1 from public.correction_history where log_id=first_log) or exists(select 1 from public.product_costs) then raise exception 'Recorder can read restricted data';end if;
+ if not exists(select 1 from public.recording_period_status(first_loc,d) s where s.period='lunch' and s.id is null) then raise exception 'Recorder status missing';end if;
  begin perform public.correct_waste_log_v2(first_log,1,'as_expected','no','Test',false,revised,'Unauthorized',null);raise exception 'Recorder correction allowed';exception when insufficient_privilege then null;end;
  set constraints all immediate;execute 'reset role';raise exception using errcode='ZB005',message='Rollback';
  exception when sqlstate 'ZB005' then null;end;

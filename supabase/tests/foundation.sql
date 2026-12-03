@@ -10,7 +10,7 @@ declare
   n bigint;
 begin
   begin
-    insert into auth.users(id) values (usr_a),(usr_b),(usr_admin),(usr_none);
+    insert into auth.users(id,email_confirmed_at,is_anonymous) values (usr_a,now(),false),(usr_b,now(),false),(usr_admin,now(),false),(usr_none,now(),false);
     insert into public.locations(id,name) values (loc_a,'TEST A '||loc_a),(loc_b,'TEST B '||loc_b);
     insert into public.location_memberships(location_id,user_id,role) values(loc_a,usr_a,'recorder'),(loc_b,usr_b,'manager');
     insert into public.study_admins(user_id) values(usr_admin);
@@ -72,8 +72,9 @@ begin
     select count(*) into n from public.locations where id in(loc_a,loc_b);
     if n<>1 or not exists(select 1 from public.locations where id=loc_a) then raise exception 'Location A isolation failed'; end if;
     select count(*) into n from public.waste_logs where id in(log_a,log_b);
-    if n<>1 or not exists(select 1 from public.waste_logs where id=log_a) then raise exception 'Log isolation failed'; end if;
-    if not exists(select 1 from public.waste_entries where log_id=log_a) then raise exception 'Own entries hidden'; end if;
+    if n<>0 or exists(select 1 from public.waste_entries where log_id=log_a) or exists(select 1 from public.product_costs) then raise exception 'Recorder can read restricted data'; end if;
+    if not exists(select 1 from public.recording_period_status(loc_a,'2099-01-02') s where s.period='lunch' and s.id is null) then raise exception 'Recorder status unavailable or leaked ID';end if;
+    begin perform public.recording_period_status(loc_b,'2099-01-02');raise exception 'Cross-location status allowed';exception when insufficient_privilege then null;end;
     begin
       update public.waste_logs set period_notes='Unauthorized edit' where id=log_a;
       raise exception 'Browser write accepted';
@@ -81,7 +82,7 @@ begin
     perform set_config('request.jwt.claim.sub',usr_b::text,true);
     perform set_config('request.jwt.claims',json_build_object('sub',usr_b,'role','authenticated')::text,true);
     if exists(select 1 from public.waste_entries where log_id=log_a) then raise exception 'Cross-location entries visible'; end if;
-    if not exists(select 1 from public.waste_logs where id=log_b) then raise exception 'Own log hidden'; end if;
+    if not exists(select 1 from public.waste_logs where id=log_b) or not exists(select 1 from public.product_costs where product_id=prod) or not exists(select 1 from public.recording_period_status(loc_b,'2099-01-02') s where s.id=log_b) then raise exception 'Manager data or status hidden'; end if;
     perform set_config('request.jwt.claim.sub',usr_none::text,true);
     perform set_config('request.jwt.claims',json_build_object('sub',usr_none,'role','authenticated')::text,true);
     if exists(select 1 from public.locations where id in(loc_a,loc_b)) or exists(select 1 from public.products where id=prod) then raise exception 'Unassigned user has data access'; end if;
@@ -95,6 +96,7 @@ begin
       perform 1 from public.waste_logs;
       raise exception 'Anonymous read accepted';
     exception when insufficient_privilege then null; end;
+    begin perform public.recording_period_status(loc_a,'2099-01-02');raise exception 'Anonymous status accepted';exception when insufficient_privilege then null;end;
     execute 'reset role';
     -- Roll back all fixtures even on success, via a dedicated subtransaction exception.
     raise exception using errcode='ZB001',message='Checks passed; rollback fixtures';

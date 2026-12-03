@@ -36,3 +36,6 @@ Dashboard: pure aggregations in js/utils/dashboard.js, scoped current-day schedu
 
 ## Pilot reliability (December 2026)
 The application targets a ten-location research pilot, not an enterprise platform. Submit v3 and correct v2 are the only browser write RPCs; older definitions remain owner-only. Current checklist corrections validate the immutable original product set, use historical units, preserve the original checklist, and audit changes to positive lines. Legacy corrections remain supported without fabricating missing quantities. Dashboard current-day reads are batched by local date, analysis selects narrow fields, superseded requests are cancelled, and date ranges are bounded. Historical costing remains effective-dated. Full backup/restore testing and enterprise approval workflows are deferred by the study owner.
+
+## Recorder access
+A recorder-only account opens Record Waste directly and has no dashboard, history, exports or administration access. RLS restricts full waste logs, entries, audit records and costs to administrators and assigned managers (cost catalog is shared for managers). Recording uses a narrowly scoped status RPC for an assigned location and date; recorder responses omit log IDs, quantities, notes and prices. Mixed memberships grant analytics only at manager-assigned locations.

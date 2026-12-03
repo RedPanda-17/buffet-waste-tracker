@@ -14,11 +14,12 @@ begin
  select jsonb_agg(jsonb_build_object('product_id',p.id,'quantity',case when p.id=selected_product then 1 else 0 end,'unit',p.unit,'count_label',p.count_label)) into items from public.products p join public.product_categories c on c.id=p.category_id where p.active and c.active;
  perform set_config('request.jwt.claim.sub',r::text,true); execute 'set local role authenticated';
  log_id:=public.submit_waste_log_v3(l,d,'lunch','as_expected','no','TEST',false,items,array[f,g]);
- if (select jsonb_array_length(period_factors) from public.waste_logs where id=log_id)<>2 then raise exception 'missing factor snapshot';end if;
+
  begin perform public.correct_waste_log_v2(log_id,0,'as_expected','no','TEST',false,items,'TEST',array[f]);raise exception 'Recorder correction allowed';exception when insufficient_privilege then null;end;
  begin perform public.submit_waste_log_v3(l,d,'dinner','as_expected','no','TEST',false,items,array[f,f]);raise exception 'Duplicate factors accepted';exception when check_violation then null;end;
  begin perform public.submit_waste_log_v3(l,d,'dinner','as_expected','no','TEST',false,items,array[gen_random_uuid()]);raise exception 'Invalid factor accepted';exception when check_violation then null;end;
  perform set_config('request.jwt.claim.sub',a::text,true);
+ if (select jsonb_array_length(period_factors) from public.waste_logs where id=log_id)<>2 then raise exception 'missing factor snapshot';end if;
  audit_id:=public.correct_waste_log_v2(log_id,0,'as_expected','no','TEST',false,items,'Factor correction',array[f]);
  if (select jsonb_array_length(before_values->'log'->'period_factors') from public.correction_history where id=audit_id)<>2 or (select jsonb_array_length(after_values->'log'->'period_factors') from public.correction_history where id=audit_id)<>1 then raise exception 'Audit snapshot mismatch';end if;
  begin perform public.correct_waste_log_v2(log_id,0,'as_expected','no','TEST',false,items,'Stale',array[g]);raise exception 'Stale correction allowed';exception when serialization_failure then null;end;
