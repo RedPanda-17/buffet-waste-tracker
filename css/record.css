@@ -57,9 +57,6 @@
   body[data-page="record"] #waste-form input:not([type="checkbox"]):not([type="radio"]),
   body[data-page="record"] #waste-form select,
   body[data-page="record"] #waste-form textarea {min-width:0;max-width:100%;width:100%;font-size:16px;min-height:44px;}
-  body[data-page="record"] #record-date {display:block;-webkit-appearance:none;appearance:none;box-sizing:border-box;margin:0;text-align:left;}
-  body[data-page="record"] #record-date::-webkit-date-and-time-value {text-align:left;min-width:0;margin:0;}
-  body[data-page="record"] #record-date::-webkit-datetime-edit {padding:0;}
   body[data-page="record"] .checklist-item {grid-template-columns:minmax(0,1fr) minmax(72px,100px);}
   body[data-page="record"] .checklist-items {min-width:0;}
   body[data-page="record"] #record-status {margin:.25rem 0;}
@@ -86,3 +83,11 @@
 #waste-form .survey-options input[type="radio"] {width:1.15rem;min-width:1.15rem;max-width:1.15rem;height:1.15rem;min-height:0;max-height:1.15rem;margin:0;padding:0;accent-color:var(--primary);}
 .survey-options label:has(input:checked) {border-color:var(--primary);background:var(--accent);}
 @media(max-width:700px){#traffic .survey-options {display:grid;grid-template-columns:minmax(0,1fr);}#shortage .survey-options {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}.factor-grid {gap:.15rem .6rem;}.factor-check {min-height:44px;margin-bottom:0;}}
+
+/* Recording details: native date controls must fit their grid cell at every width, including iPad desktop-mode browsers. */
+#record-context .field-grid > label {min-width:0;grid-template-columns:minmax(0,1fr);}
+#record-context .field-grid > label > input,
+#record-context .field-grid > label > select {display:block;min-width:0;max-width:100%;width:100%;min-inline-size:0;max-inline-size:100%;inline-size:100%;min-height:44px;height:44px;margin:0;box-sizing:border-box;}
+#record-context #record-date {-webkit-appearance:none;appearance:none;text-align:left;}
+#record-context #record-date::-webkit-date-and-time-value {text-align:left;min-width:0;margin:0;}
+#record-context #record-date::-webkit-datetime-edit {padding:0;}
