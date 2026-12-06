@@ -69,3 +69,6 @@ Recorders may leave unused products blank. Submitting a partial checklist presen
 
 ### Streamlined recording survey
 New recording screen: required unselected traffic and shortage radio choices, optional contributing-factor checkboxes (excludes slower-than-expected traffic, unexpected increase in traffic and Unknown), and required brief operational observation. A normal period may be described in one short sentence. Historical observations, catalog, correction choices and database RPC contract are unchanged for compatibility; new recording UI excludes Unknown and duplicate traffic options. No database migration.
+
+### Streamlined dashboard and temporary external metrics
+Today's recording details and advanced chart controls start collapsed. Products, Periods & trends and Observations retain the prior breakdowns. Full buffet purchases, buffet net sales and total restaurant net sales are local-only inputs for the applied location/date scope (all periods); clear on scope edits, filter application, Clear, page exit and restore. Never sent to Supabase, URLs, storage or exports. Ratios require submitted records, complete cost coverage and positive denominators. Use purchases, not transactions; missing waste logs may understate ratios.

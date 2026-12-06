@@ -13,12 +13,14 @@ import {selectedPeriodIds,filterDetailLogs,periodSeries} from "../utils/trend-an
 import {mountDashboardTabs,mountCurrentOperations} from "../components/dashboard-tabs.js";
 import {mountTrend} from "../components/trend-view.js?v=13";
 import {canViewLocation} from "../utils/access.js?v=18";
+import {mountExternalMetrics} from "../components/external-metrics.js?v=26";
 const $=id=>document.getElementById(id);
 const trend=mountTrend($);
+const external=mountExternalMetrics($);
 mountDashboardTabs($("analysis-tabs"));
 mountCurrentOperations($("today-toggle"),$("today-locations"));
 let client,locations=[],applied=null,version=0,dateSelector,refreshController;
-function status(text,error=false){$("dashboard-status").textContent=text;$("dashboard-status").dataset.error=String(error);}
+function status(text,error=false){$("dashboard-status").textContent=text;$("dashboard-status").dataset.error=String(error);$("dashboard-status").hidden=!text;}
 function filters(){return {location:$("dash-location").value,from:$("dash-from").value,to:$("dash-to").value};}
 function historyLink(f){const params=new URLSearchParams(f);$("dash-history").href="./history.html?"+params;}
 function renderDetails(){
@@ -33,6 +35,7 @@ function renderDetails(){
 $("detail-period").addEventListener("change",renderDetails);
 async function refresh(){
  const serial=++version,f=filters();
+ external.setScope(null,"");
  refreshController?.abort();refreshController=new AbortController();const signal=refreshController.signal;
  $("analysis-content").hidden=true;applied=null;$("today-summary").replaceChildren();$("today-warning").hidden=true;$("today-locations").textContent="Loading current schedules…";
  status("Loading dashboard…");
@@ -51,11 +54,13 @@ async function refresh(){
   if(rates.status!=="fulfilled")errors.push("Product costs could not be loaded.");
   applied={logs:history.value,rates:costRates,filters:f};
   renderOverview($,summarizeWaste(applied.logs),f,f.location?selected[0]?.name:null);
-  renderCostOverview($,summarizeCost(applied.logs,costRates),rates.status==="fulfilled"&&prior.status==="fulfilled"?summarizeCost(prior.value,costRates):null,prev);
+  const cost=summarizeCost(applied.logs,costRates);
+  renderCostOverview($,cost,rates.status==="fulfilled"&&prior.status==="fulfilled"?summarizeCost(prior.value,costRates):null,prev);
   renderDetails();
+  if(JSON.stringify(filters())===JSON.stringify(f))external.setScope(rates.status==="fulfilled"?cost:null,$("dash-scope").textContent);
   $("analysis-content").hidden=false;
  }else errors.push(history.reason.message);
- status(errors.length?"Some dashboard data could not load: "+errors.join("; "):"Dashboard updated from saved records.",errors.length>0);
+ status(errors.length?"Some dashboard data could not load: "+errors.join("; "):"",errors.length>0);
 }
 $("dashboard-filter").addEventListener("submit",e=>{e.preventDefault();void refresh();});
 async function start(){
@@ -66,7 +71,8 @@ async function start(){
   const active=locations.filter(l=>l.active);if(active.length===1)$("dash-location").value=active[0].id;
   const getToday=()=>localBusinessDate(locations.find(l=>l.id===$("dash-location").value)?.timezone||Intl.DateTimeFormat().resolvedOptions().timeZone);
   dateSelector=mountDatePresets({container:$("date-presets"),from:$("dash-from"),to:$("dash-to"),getToday,onApply:()=>void refresh()});
-  $("dash-location").addEventListener("change",()=>dateSelector.recalculate());
+  $("dash-location").addEventListener("change",()=>{dateSelector.recalculate();external.setScope(null,"");});
+  for(const id of ["dash-from","dash-to"])$(id).addEventListener("input",()=>external.setScope(null,""));
   $("dashboard-filter-fields").disabled=false;await refresh();
  }catch(error){status("Unable to load dashboard: "+error.message,true);}
 }
