@@ -1,4 +1,4 @@
-import es from "./es.js?v=29";
+import es from "./es.js?v=30";
 const key="buffet-waste-tracker-language";
 function initialLanguage(){
  if(typeof window==="undefined")return "en";

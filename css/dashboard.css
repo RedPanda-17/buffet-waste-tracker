@@ -221,3 +221,21 @@
  .trend-controls-inline .trend-group-buttons .button,.trend-controls-inline #trend-reset {min-height:44px;}
 }
 @media(max-width:390px){.trend-controls-inline .trend-controls {grid-template-columns:minmax(0,1fr);}}
+
+/* Print only the generated report, independent of collapsed dashboard panels. */
+.print-report {display:none;}
+#report-status textarea {display:block;width:100%;box-sizing:border-box;}
+@media print {
+ @page {margin:14mm;}
+ body.printing-report {background:white!important;color:#111!important;display:block!important;}
+ body.printing-report > :not(#print-report) {display:none!important;}
+ body.printing-report #print-report {display:block!important;margin:0;padding:0;font:11pt/1.4 Arial,sans-serif;color:#111;}
+ #print-report h1 {font-size:20pt;margin:0 0 4mm;color:#245b46;}
+ #print-report h2 {font-size:13pt;color:#245b46;margin:4mm 0 2mm;break-after:avoid;}
+ #print-report p {margin:2mm 0;font-size:10pt;}
+ #print-report table {width:100%;border-collapse:collapse;font-size:10pt;}
+ #print-report th,#print-report td {text-align:left;padding:2mm;border-bottom:1px solid #ddd;}
+ #print-report th {background:#eee;font-weight:700;}
+ #print-report tr {break-inside:avoid;}
+ #print-report thead {display:table-header-group;}
+}

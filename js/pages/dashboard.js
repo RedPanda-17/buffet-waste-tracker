@@ -1,4 +1,4 @@
-import {t,localizeStatic} from "../i18n/locale.js?v=29";
+import {t,localizeStatic} from "../i18n/locale.js?v=30";
 import {initializePage} from "../core/app.js?v=34";
 import {getClient} from "../core/supabase-client.js";
 import {loadHistoryLocations,loadHistory} from "../services/history-service.js?v=17";
@@ -14,10 +14,11 @@ import {selectedPeriodIds,filterDetailLogs,periodSeries} from "../utils/trend-an
 import {mountDashboardTabs,mountCurrentOperations} from "../components/dashboard-tabs.js?v=29";
 import {mountTrend} from "../components/trend-view.js?v=31";
 import {canViewLocation} from "../utils/access.js?v=18";
-import {mountExternalMetrics} from "../components/external-metrics.js?v=30";
+import {mountExternalMetrics} from "../components/external-metrics.js?v=31";
+import {mountPerformanceReport} from "../components/performance-report.js?v=1";
 localizeStatic();
 const $=id=>document.getElementById(id);
-let trend,external;
+let trend,external,report;
 let client,locations=[],applied=null,version=0,dateSelector,refreshController;
 function status(text,error=false){$("dashboard-status").textContent=text;$("dashboard-status").dataset.error=String(error);$("dashboard-status").hidden=!text;}
 function filters(){return {location:$("dash-location").value,from:$("dash-from").value,to:$("dash-to").value};}
@@ -34,7 +35,7 @@ function renderDetails(){
 $("detail-period").addEventListener("change",renderDetails);
 async function refresh(){
  const serial=++version,f=filters();
- external.setScope(null,"");
+ external.setScope(null,"");report.clear();
  refreshController?.abort();refreshController=new AbortController();const signal=refreshController.signal;
  $("analysis-content").hidden=true;applied=null;$("today-summary").replaceChildren();$("today-warning").hidden=true;$("today-locations").textContent=t("Loading current schedules…");
  status(t("Loading dashboard…"));
@@ -56,7 +57,7 @@ async function refresh(){
   const cost=summarizeCost(applied.logs,costRates);
   renderCostOverview($,cost,rates.status==="fulfilled"&&prior.status==="fulfilled"?summarizeCost(prior.value,costRates):null,prev);
   renderDetails();
-  if(JSON.stringify(filters())===JSON.stringify(f))external.setScope(rates.status==="fulfilled"?cost:null,$("dash-scope").textContent);
+  if(JSON.stringify(filters())===JSON.stringify(f)){external.setScope(rates.status==="fulfilled"?cost:null,$("dash-scope").textContent);report.setScope({logs:applied.logs,rates:costRates,filters:f,scope:$("dash-scope").textContent,costAvailable:rates.status==="fulfilled"});}
   $("analysis-content").hidden=false;
  }else errors.push(history.reason.message);
  status(errors.length?t("Some dashboard data could not load: ")+errors.join("; "):"",errors.length>0);
@@ -66,7 +67,7 @@ async function start(){
  const ctx=await initializePage("dashboard");if(!ctx?.access.allowed)return;
  try{
   trend=mountTrend($);
-  external=mountExternalMetrics($);
+  external=mountExternalMetrics($);report=mountPerformanceReport($,external);
   for(const id of ["analysis-tabs","product-analysis-tabs","trend-analysis-tabs","observation-analysis-tabs"])mountDashboardTabs($(id));
   mountCurrentOperations($("today-toggle"),$("today-locations"));
   client=await getClient();locations=(await loadHistoryLocations(client)).filter(l=>canViewLocation(ctx.access,l.id));
@@ -74,8 +75,8 @@ async function start(){
   const active=locations.filter(l=>l.active);if(active.length===1)$("dash-location").value=active[0].id;
   const getToday=()=>localBusinessDate(locations.find(l=>l.id===$("dash-location").value)?.timezone||Intl.DateTimeFormat().resolvedOptions().timeZone);
   dateSelector=mountDatePresets({container:$("date-presets"),from:$("dash-from"),to:$("dash-to"),getToday,onApply:()=>void refresh()});
-  $("dash-location").addEventListener("change",()=>{dateSelector.recalculate();external.setScope(null,"");});
-  for(const id of ["dash-from","dash-to"])$(id).addEventListener("input",()=>external.setScope(null,""));
+  $("dash-location").addEventListener("change",()=>{dateSelector.recalculate();external.setScope(null,"");report.clear();});
+  for(const id of ["dash-from","dash-to"])$(id).addEventListener("input",()=>{external.setScope(null,"");report.clear();});
   $("dashboard-filter-fields").disabled=false;await refresh();
  }catch(error){status(t("Unable to load dashboard: ")+error.message,true);}
 }

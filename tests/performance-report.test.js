@@ -1,0 +1,5 @@
+import test from "node:test";import assert from "node:assert/strict";import {buildPerformanceReport} from "../js/utils/performance-report.js";
+const logs=[{id:"1",business_date:"2026-12-01",period:"lunch",traffic_observation:"slower",shortage_observation:"no",period_factors:[],waste_entries:[{product_id:"p",product_name_snapshot:"Pizza",unit_snapshot:"lb",count_label_snapshot:null,quantity:2}]}];
+const rates=[{product_id:"p",unit:"lb",count_label:null,effective_from:"2026-09-01",unit_cost:1.75}];
+test("report uses effective dated cost and counts",()=>{const r=buildPerformanceReport(logs,rates);assert.equal(r.cents,350);assert.equal(r.average,350);assert.equal(r.complete,true);assert.equal(r.traffic.slower,1);assert.equal(r.shortages.no,1);assert.equal(r.factors.none,1);});
+test("incomplete cost is explicit",()=>{assert.equal(buildPerformanceReport(logs,[]).complete,false);assert.equal(buildPerformanceReport(logs,[],false).average,null);assert.equal(buildPerformanceReport([],rates).complete,false);});

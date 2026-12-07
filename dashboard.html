@@ -18,8 +18,8 @@
   <link rel="stylesheet" href="./css/components.css?v=34">
   <link rel="stylesheet" href="./css/pages.css">
   <link rel="stylesheet" href="./css/pwa.css?v=1">
-  <link rel="stylesheet" href="./css/dashboard.css?v=29">
-  <script type="module" src="./js/pages/dashboard.js?v=37"></script>
+  <link rel="stylesheet" href="./css/dashboard.css?v=30">
+  <script type="module" src="./js/pages/dashboard.js?v=38"></script>
 </head>
 <body data-page="dashboard">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -60,7 +60,7 @@
       <div id="today-summary" class="today-summary"></div><p id="today-warning" class="muted" hidden></p><div id="today-locations" hidden></div>
     </section>
     <div id="analysis-content" hidden>
-      <div class="dash-heading"><h2>Performance overview</h2><p id="dash-scope" class="muted"></p></div>
+      <div class="dash-heading"><div><h2>Performance overview</h2><p id="dash-scope" class="muted"></p></div><div class="dashboard-actions"><button type="button" class="button" id="report-print" disabled>Print / Save PDF</button><button type="button" class="button" id="report-copy" disabled>Copy email summary</button></div></div><p id="report-status" class="muted" role="status" hidden></p>
       <div class="metric-grid dash-metrics">
         <section class="panel metric kpi-card"><div class="kpi-heading"><h3>Total waste cost</h3><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div><strong id="metric-cost" class="kpi-value">—</strong><p id="metric-cost-note" class="kpi-insight"></p><p id="metric-cost-context" class="kpi-context"></p></section>
         <section class="panel metric kpi-card"><div class="kpi-heading"><h3>Waste per period</h3><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15v-4m4 4V7m4 8V9m4 6V5"/></svg></div><strong id="metric-avg-cost" class="kpi-value">—</strong><p id="metric-avg-note" class="kpi-insight"></p><p id="metric-avg-context" class="kpi-context"></p></section>
@@ -69,7 +69,7 @@
       </div>
       <p id="cost-coverage" class="muted"></p>
       <details class="panel external-metrics" id="external-metrics">
-        <summary>Compare waste with sales &amp; buffet counts</summary>
+        <summary>Compare waste with sales, buffet counts &amp; food usage</summary>
         <p class="muted">Optional · match the selected locations and dates. Inputs are temporary, never saved.</p>
         <p id="external-scope" class="external-scope"></p>
         <fieldset id="external-fields" disabled>
@@ -77,14 +77,16 @@
             <label>Full buffet purchases<input id="external-buffets" type="number" min="1" max="999999999" step="1" inputmode="numeric" autocomplete="off" placeholder="e.g., 5000"></label>
             <label>Buffet net sales ($)<input id="external-buffet-sales" type="number" min="0.01" max="999999999999" step="0.01" inputmode="decimal" autocomplete="off" placeholder="e.g., 65000"></label>
             <label>Total restaurant net sales ($)<input id="external-total-sales" type="number" min="0.01" max="999999999999" step="0.01" inputmode="decimal" autocomplete="off" placeholder="Optional"></label>
+            <label>Actual food usage ($)<input id="external-food-usage" type="number" min="0.01" max="999999999999" step="0.01" inputmode="decimal" autocomplete="off" placeholder="Optional"></label>
           </div>
           <div class="external-results" aria-live="polite">
             <div><span>Waste per buffet purchase</span><strong id="external-per-buffet">—</strong></div>
             <div><span>Waste / buffet sales</span><strong id="external-buffet-rate">—</strong></div>
             <div><span>Waste / total sales</span><strong id="external-total-rate">—</strong></div>
+            <div><span>Waste / actual food usage</span><strong id="external-food-rate">—</strong></div>
           </div>
           <p id="external-error" class="muted" role="status" hidden></p>
-          <p class="muted">Use individual full buffet purchases, not transactions. Missed waste logs may understate ratios.</p>
+          <p class="muted">Use individual full buffet purchases, not transactions. Actual food usage is beginning inventory + purchases − ending inventory, adjusted for transfers or other FCA adjustments. Use the same date range and locations. Missed waste logs may understate ratios.</p>
           <button type="button" class="button" id="external-clear">Clear inputs</button>
         </fieldset>
         <p id="external-unavailable" class="muted" hidden></p>
@@ -124,5 +126,6 @@
     </div>
   </main>
   <footer class="app-footer">Buffet Waste Tracker · Research prototype</footer>
+<section id="print-report" class="print-report" aria-label="Waste performance report" hidden></section>
 </body>
 </html>
