@@ -67,7 +67,7 @@ async function start(){
  try{
   trend=mountTrend($);
   external=mountExternalMetrics($);
-  mountDashboardTabs($("analysis-tabs"));
+  for(const id of ["analysis-tabs","product-analysis-tabs","trend-analysis-tabs","observation-analysis-tabs"])mountDashboardTabs($(id));
   mountCurrentOperations($("today-toggle"),$("today-locations"));
   client=await getClient();locations=(await loadHistoryLocations(client)).filter(l=>canViewLocation(ctx.access,l.id));
   for(const l of locations)$("dash-location").add(new Option(l.name+(l.active?"":t(" (inactive)")),l.id));
