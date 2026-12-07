@@ -24,7 +24,10 @@ function accountControls(role,onSignOut,cls){
   const button=element("button","profile-option",label);button.type="button";button.lang=code;button.setAttribute("aria-pressed",String(language===code));button.addEventListener("click",()=>{if(code===language)details.open=false;else changeLanguage(code);});menu.append(button);
  }
  if(onSignOut){const button=element("button","profile-option profile-signout",t("Sign out"));button.type="button";button.addEventListener("click",()=>{details.open=false;onSignOut();});menu.append(button);}
- details.append(menu);details.addEventListener("keydown",event=>{if(event.key==="Escape"){details.open=false;trigger.focus();}});return details;
+ const dismiss=element("button","profile-dismiss");dismiss.type="button";dismiss.tabIndex=-1;dismiss.setAttribute("aria-label",t("Close navigation"));dismiss.addEventListener("click",()=>{details.open=false;});
+ details.append(dismiss,menu);
+ trigger.addEventListener("click",event=>{event.preventDefault();details.open=!details.open;});
+ details.addEventListener("keydown",event=>{if(event.key==="Escape"){event.preventDefault();details.open=false;trigger.focus();}});return details;
 }
 export function renderNavigation(container,currentPage,context=null,onSignOut=null){
   if(!container)return;
@@ -34,8 +37,10 @@ export function renderNavigation(container,currentPage,context=null,onSignOut=nu
   brand.href=context?.access.allowed?"./"+landingPage(context.access)+".html":"./index.html";
   inner.append(brand);
   const outside=event=>{const menu=inner.querySelector(".profile-menu");if(menu?.open&&!menu.contains(event.target))menu.open=false;};
-  document.addEventListener("click",outside);
-  const removeOutside=()=>document.removeEventListener("click",outside);
+  document.addEventListener("pointerdown",outside,true);
+  document.addEventListener("touchstart",outside,{capture:true,passive:true});
+  document.addEventListener("click",outside,true);
+  const removeOutside=()=>{document.removeEventListener("pointerdown",outside,true);document.removeEventListener("touchstart",outside,true);document.removeEventListener("click",outside,true);};
   cleanups.set(container,removeOutside);
   if(!context?.access.allowed){inner.append(accountControls(null,null,""));container.replaceChildren(inner);return;}
   const allowed=routes.filter(([id])=>canOpenPage(context.access,id));

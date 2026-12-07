@@ -1,26 +1,23 @@
 import {t,localizeStatic} from "../i18n/locale.js?v=29";
-import {initializePage} from "../core/app.js?v=29";
+import {initializePage} from "../core/app.js?v=30";
 import {getClient} from "../core/supabase-client.js";
 import {loadHistoryLocations,loadHistory} from "../services/history-service.js?v=17";
 import {loadToday} from "../services/dashboard-service.js?v=17";
 import {localBusinessDate} from "../utils/recording.js";
 import {mountDatePresets} from "../components/date-presets.js?v=2";
 import {summarizeWaste} from "../utils/dashboard.js?v=4";
-import {renderToday,renderOverview,renderDetailedAnalysis} from "../components/dashboard-view.js?v=29";
+import {renderToday,renderOverview,renderDetailedAnalysis} from "../components/dashboard-view.js?v=30";
 import {loadCostRates} from "../services/cost-service.js";
 import {summarizeCost,previousRange} from "../utils/cost-analysis.js";
-import {renderCostOverview,renderDetailedCost} from "../components/cost-view.js?v=29";
+import {renderCostOverview,renderDetailedCost} from "../components/cost-view.js?v=30";
 import {selectedPeriodIds,filterDetailLogs,periodSeries} from "../utils/trend-analysis.js?v=13";
 import {mountDashboardTabs,mountCurrentOperations} from "../components/dashboard-tabs.js?v=29";
-import {mountTrend} from "../components/trend-view.js?v=29";
+import {mountTrend} from "../components/trend-view.js?v=30";
 import {canViewLocation} from "../utils/access.js?v=18";
-import {mountExternalMetrics} from "../components/external-metrics.js?v=29";
+import {mountExternalMetrics} from "../components/external-metrics.js?v=30";
 localizeStatic();
 const $=id=>document.getElementById(id);
-const trend=mountTrend($);
-const external=mountExternalMetrics($);
-mountDashboardTabs($("analysis-tabs"));
-mountCurrentOperations($("today-toggle"),$("today-locations"));
+let trend,external;
 let client,locations=[],applied=null,version=0,dateSelector,refreshController;
 function status(text,error=false){$("dashboard-status").textContent=text;$("dashboard-status").dataset.error=String(error);$("dashboard-status").hidden=!text;}
 function filters(){return {location:$("dash-location").value,from:$("dash-from").value,to:$("dash-to").value};}
@@ -68,6 +65,10 @@ $("dashboard-filter").addEventListener("submit",e=>{e.preventDefault();void refr
 async function start(){
  const ctx=await initializePage("dashboard");if(!ctx?.access.allowed)return;
  try{
+  trend=mountTrend($);
+  external=mountExternalMetrics($);
+  mountDashboardTabs($("analysis-tabs"));
+  mountCurrentOperations($("today-toggle"),$("today-locations"));
   client=await getClient();locations=(await loadHistoryLocations(client)).filter(l=>canViewLocation(ctx.access,l.id));
   for(const l of locations)$("dash-location").add(new Option(l.name+(l.active?"":t(" (inactive)")),l.id));
   const active=locations.filter(l=>l.active);if(active.length===1)$("dash-location").value=active[0].id;
