@@ -1,0 +1,54 @@
+// Scheduled sender: accepts only a separate high-entropy server-side token.
+// No recipient, date, or location overrides are accepted from the caller.
+import {buildPerformanceReport} from "../../../js/utils/performance-report.js";
+import {dateRangeForPreset} from "../../../js/utils/date-presets.js";
+import {weeklyText,localDate,validEmail,validLocation,constantEqual} from "./weekly.js";
+const env=(key:string)=>Deno.env.get(key)||"";
+const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
+async function rows(table:string,params:Record<string,string>,url:string,key:string){
+ const all:Record<string,unknown>[]=[];
+ for(let start=0;start<4000;start+=200){
+  const endpoint=new URL(url+"/rest/v1/"+table);
+  for(const [k,v] of Object.entries(params))endpoint.searchParams.set(k,v);
+  const response=await fetch(endpoint,{headers:{apikey:key,Authorization:"Bearer "+key,Range:start+"-"+(start+199)},signal:AbortSignal.timeout(15000)});
+  if(!response.ok)throw Error("read_failed");
+  const page=await response.json();if(!Array.isArray(page))throw Error("read_failed");
+  all.push(...page);if(page.length<200)return all;
+ }
+ throw Error("result_limit");
+}
+Deno.serve(async(req:Request)=>{
+ if(req.method!=="POST")return json({error:"method_not_allowed"},405);
+ const expected=env("WASTE_REPORT_CRON_TOKEN"),provided=req.headers.get("x-waste-report-token")||"";
+ if(expected.length<32||!constantEqual(expected,provided))return json({error:"unauthorized"},401);
+ const url=env("SUPABASE_URL"),key=env("SUPABASE_SERVICE_ROLE_KEY"),apiKey=env("RESEND_API_KEY"),from=env("WASTE_REPORT_FROM");
+ let map:Record<string,string>;
+ try{map=JSON.parse(env("WASTE_REPORT_RECIPIENTS")||"{}");if(!map||typeof map!=="object"||Array.isArray(map))throw Error();}catch{return json({error:"invalid_recipient_configuration"},503);}
+ const ids=Object.keys(map);
+ if(!url||!key||!apiKey||!validEmail(from)||!ids.length||ids.length>10||ids.some(id=>!validLocation(id)||!validEmail(map[id])))return json({error:"delivery_not_configured"},503);
+ const preview=new URL(req.url).searchParams.get("preview")==="1";
+ const results:{location:string,status:string}[]=[];
+ try{
+  const rates=await rows("product_costs",{select:"product_id,effective_from,unit,count_label,unit_cost",order:"id"},url,key);
+  // Only explicit allowlisted active locations, not all stores or user-supplied IDs.
+  const locations=await rows("locations",{select:"id,name,timezone",id:"in.("+ids.join(",")+")",active:"eq.true",order:"id"},url,key);
+  if(locations.length!==ids.length)return json({error:"recipient_location_mismatch"},503);
+  for(const loc of locations){
+   const id=String(loc.id);
+   try{
+    const today=localDate(String(loc.timezone));
+    if(new Date(today+"T12:00:00Z").getUTCDay()!==1){results.push({location:id,status:"not_monday"});continue;}
+    const range=dateRangeForPreset("last_week",today);
+    if(!range)throw Error("invalid_range");
+    // Native REST needs both predicates on the same field; use an and expression.
+    const logs=await rows("waste_logs",{select:"id,business_date,period,traffic_observation,shortage_observation,period_factors,zero_waste,waste_entries(product_id,product_name_snapshot,category_name_snapshot,unit_snapshot,count_label_snapshot,quantity,reason_name_snapshot)",location_id:"eq."+id,and:"(business_date.gte."+range.from+",business_date.lte."+range.to+")",order:"id"},url,key);
+    const report=buildPerformanceReport(logs,rates,true);
+    if(preview){results.push({location:id,status:"preview_ready"});continue;}
+    // Repeated runs on the same local Monday share a provider idempotency key.
+    const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+apiKey,"Content-Type":"application/json","Idempotency-Key":"waste-weekly-"+id+"-"+range.from},body:JSON.stringify({from,to:[map[id]],subject:"Weekly waste summary | "+String(loc.name)+" | "+range.from+" to "+range.to,text:weeklyText(String(loc.name),range,report)}),signal:AbortSignal.timeout(15000)});
+    results.push({location:id,status:response.ok?"accepted":"provider_error"});
+   }catch{results.push({location:id,status:"report_error"});}
+  }
+ }catch{return json({error:"report_read_failed"},500);}
+ return json({preview,results},results.some(r=>r.status.endsWith("error"))?502:200);
+});

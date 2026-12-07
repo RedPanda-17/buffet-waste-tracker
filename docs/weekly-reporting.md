@@ -1,0 +1,14 @@
+# Weekly waste summary delivery (opt-in)
+
+The dashboard's **Copy email summary** is available without an email provider and reflects the applied filters, including valid temporary manager inputs. The automatic sender is separate: it summarizes the last completed Monday–Sunday week for each explicitly configured active location. It never accepts a recipient or a location from an HTTP request. It excludes temporary sales and food usage.
+
+## Activation — administrator only
+
+1. Confirm the approved restaurant email for each location and a verified sending email/domain with the email provider. Resend is the proposed provider; confirm any costs and account policy before enabling it.
+2. In this project's Supabase Edge Function secrets, set `RESEND_API_KEY`, `WASTE_REPORT_FROM` (verified bare email), `WASTE_REPORT_RECIPIENTS` (JSON object of location UUID to approved email, at most ten), and `WASTE_REPORT_CRON_TOKEN` (random secret, at least 32 characters). Never commit these values or expose them to the browser. Use the built-in project service-role environment variable only in the function.
+3. Deploy `weekly-waste-summary` with JWT verification disabled only because the handler requires its separate server-only token before reading data. The source imports the same report aggregations as the dashboard; when deploying using a file-bundle API, include the three aggregation utilities, the report utility, and date presets, and use local imports in the entrypoint.
+4. Invoke a POST with the `x-waste-report-token` header and `?preview=1` on a Monday in the store's local timezone; confirm all configured locations return `preview_ready`. No email is sent in preview. Confirm the first real delivery to a test inbox before switching to approved stores.
+5. Use Supabase Cron with the token stored in Vault, not inline SQL, and schedule a Monday morning invocation. For the current America/Chicago demo locations, 15:00 UTC Monday is 9 a.m. CST / 10 a.m. CDT. The handler checks that each location's local day is Monday. The provider idempotency key includes the location and completed week; repeated calls on that Monday should not deliver duplicates within the provider's 24-hour idempotency window. Review the job and provider results; do not assume an accepted response means inbox delivery. See https://supabase.com/docs/guides/functions/schedule-functions and https://supabase.com/docs/guides/functions/examples/send-emails.
+6. To stop delivery, disable the cron job and remove the recipient configuration or cron token.
+
+No cron schedule or provider credentials are installed by this repository. No messages are sent by visiting the dashboard. The sender returns a configuration error until all required secrets and approved recipients are configured. No schema migration is needed. 
