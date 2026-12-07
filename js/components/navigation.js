@@ -18,7 +18,7 @@ function accountControls(role,onSignOut,cls){
  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");svg.setAttribute("fill","none");svg.setAttribute("stroke","currentColor");svg.setAttribute("stroke-width","1.8");svg.setAttribute("stroke-linecap","round");
  const circle=document.createElementNS("http://www.w3.org/2000/svg","circle");circle.setAttribute("cx","12");circle.setAttribute("cy","8");circle.setAttribute("r","3.5");
  const path=document.createElementNS("http://www.w3.org/2000/svg","path");path.setAttribute("d","M5 21v-2a7 7 0 0 1 14 0v2");svg.append(circle,path);
- const avatar=element("span","profile-avatar");avatar.append(svg);trigger.append(avatar,element("span","profile-chevron","⌄"));details.append(trigger);
+ const avatar=element("span","profile-avatar");avatar.append(svg);trigger.append(avatar);details.append(trigger);
  const menu=element("div","profile-panel");menu.id="profile-panel";menu.hidden=true;
  const dismiss=element("button","profile-dismiss");dismiss.type="button";dismiss.tabIndex=-1;dismiss.setAttribute("aria-hidden","true");dismiss.hidden=true;
  const setOpen=open=>{details.dataset.open=String(open);trigger.setAttribute("aria-expanded",String(open));menu.hidden=!open;dismiss.hidden=!open;};
