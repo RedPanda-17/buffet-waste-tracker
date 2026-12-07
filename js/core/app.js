@@ -1,5 +1,5 @@
 import {t} from "../i18n/locale.js?v=29";
-import { renderNavigation } from "../components/navigation.js?v=30";
+import { renderNavigation } from "../components/navigation.js?v=31";
 import { getClient } from "./supabase-client.js";
 import { getVerifiedContext, signOut } from "./auth.js";
 import { canOpenPage,landingPage } from "../utils/access.js?v=18";

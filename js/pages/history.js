@@ -1,6 +1,6 @@
 import {t,localizeStatic} from "../i18n/locale.js?v=29";
 import {formatDate} from "../utils/date-display.js";
-import { initializePage } from "../core/app.js?v=30";
+import { initializePage } from "../core/app.js?v=31";
 import { getClient } from "../core/supabase-client.js";
 import { getVerifiedContext } from "../core/auth.js";
 import { loadRecordingCatalog } from "../services/waste-service.js?v=10";

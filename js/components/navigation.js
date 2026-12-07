@@ -14,20 +14,27 @@ function navLinks(allowed,currentPage,cls){
   return nav;
 }
 function accountControls(role,onSignOut,cls){
- const details=element("details","profile-menu"),trigger=element("summary","profile-trigger");trigger.setAttribute("aria-label",t("Account"));
+ const details=element("div","profile-menu"),trigger=element("button","profile-trigger");trigger.type="button";trigger.setAttribute("aria-label",t("Account"));trigger.setAttribute("aria-expanded","false");trigger.setAttribute("aria-controls","profile-panel");
  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");svg.setAttribute("fill","none");svg.setAttribute("stroke","currentColor");svg.setAttribute("stroke-width","1.8");svg.setAttribute("stroke-linecap","round");
  const circle=document.createElementNS("http://www.w3.org/2000/svg","circle");circle.setAttribute("cx","12");circle.setAttribute("cy","8");circle.setAttribute("r","3.5");
  const path=document.createElementNS("http://www.w3.org/2000/svg","path");path.setAttribute("d","M5 21v-2a7 7 0 0 1 14 0v2");svg.append(circle,path);
  const avatar=element("span","profile-avatar");avatar.append(svg);trigger.append(avatar,element("span","profile-chevron","⌄"));details.append(trigger);
- const menu=element("div","profile-panel");if(role)menu.append(element("p","profile-role",t(role)));menu.append(element("p","profile-label",t("Language")));
+ const menu=element("div","profile-panel");menu.id="profile-panel";menu.hidden=true;
+ const dismiss=element("button","profile-dismiss");dismiss.type="button";dismiss.tabIndex=-1;dismiss.setAttribute("aria-hidden","true");dismiss.hidden=true;
+ const setOpen=open=>{details.dataset.open=String(open);trigger.setAttribute("aria-expanded",String(open));menu.hidden=!open;dismiss.hidden=!open;};
+ const closeMenu=()=>setOpen(false);
+ const close=element("button","profile-close","×");close.type="button";close.setAttribute("aria-label",t("Close navigation"));close.addEventListener("click",()=>{closeMenu();trigger.focus();});
+ menu.append(close);if(role)menu.append(element("p","profile-role",t(role)));menu.append(element("p","profile-label",t("Language")));
  for(const [code,label] of [["en","English"],["es","Español"]]){
-  const button=element("button","profile-option",label);button.type="button";button.lang=code;button.setAttribute("aria-pressed",String(language===code));button.addEventListener("click",()=>{if(code===language)details.open=false;else changeLanguage(code);});menu.append(button);
+  const button=element("button","profile-option",label);button.type="button";button.lang=code;button.setAttribute("aria-pressed",String(language===code));button.addEventListener("click",()=>{closeMenu();if(code!==language)changeLanguage(code);});menu.append(button);
  }
- if(onSignOut){const button=element("button","profile-option profile-signout",t("Sign out"));button.type="button";button.addEventListener("click",()=>{details.open=false;onSignOut();});menu.append(button);}
- const dismiss=element("button","profile-dismiss");dismiss.type="button";dismiss.tabIndex=-1;dismiss.setAttribute("aria-label",t("Close navigation"));dismiss.addEventListener("click",()=>{details.open=false;});
+ if(onSignOut){const button=element("button","profile-option profile-signout",t("Sign out"));button.type="button";button.addEventListener("click",()=>{closeMenu();onSignOut();});menu.append(button);}
+ dismiss.addEventListener("click",closeMenu);
  details.append(dismiss,menu);
- trigger.addEventListener("click",event=>{event.preventDefault();details.open=!details.open;});
- details.addEventListener("keydown",event=>{if(event.key==="Escape"){event.preventDefault();details.open=false;trigger.focus();}});return details;
+ trigger.addEventListener("click",()=>setOpen(menu.hidden));
+ details.addEventListener("keydown",event=>{if(event.key==="Escape"&&!menu.hidden){event.preventDefault();closeMenu();trigger.focus();}});
+ details.addEventListener("close-profile",closeMenu);
+ setOpen(false);return details;
 }
 export function renderNavigation(container,currentPage,context=null,onSignOut=null){
   if(!container)return;
@@ -36,7 +43,7 @@ export function renderNavigation(container,currentPage,context=null,onSignOut=nu
   const brand=element("a","brand",t("Buffet Waste Tracker"));
   brand.href=context?.access.allowed?"./"+landingPage(context.access)+".html":"./index.html";
   inner.append(brand);
-  const outside=event=>{const menu=inner.querySelector(".profile-menu");if(menu?.open&&!menu.contains(event.target))menu.open=false;};
+  const outside=event=>{const menu=inner.querySelector(".profile-menu");if(menu?.dataset.open==="true"&&!menu.contains(event.target))menu.dispatchEvent(new Event("close-profile"));};
   document.addEventListener("pointerdown",outside,true);
   document.addEventListener("touchstart",outside,{capture:true,passive:true});
   document.addEventListener("click",outside,true);
@@ -65,7 +72,7 @@ export function renderNavigation(container,currentPage,context=null,onSignOut=nu
   const media=window.matchMedia("(max-width:1100px)");
   const closeDrawer=()=>{if(drawer.open)drawer.close();};
   const onResize=()=>{if(!media.matches)closeDrawer();};
-  toggle.addEventListener("click",()=>{inner.querySelector(".profile-menu").open=false;if(!drawer.open){drawer.showModal();toggle.setAttribute("aria-expanded","true");}});
+  toggle.addEventListener("click",()=>{inner.querySelector(".profile-menu").dispatchEvent(new Event("close-profile"));if(!drawer.open){drawer.showModal();toggle.setAttribute("aria-expanded","true");}});
   close.addEventListener("click",closeDrawer);
   drawer.addEventListener("close",()=>toggle.setAttribute("aria-expanded","false"));
   drawer.addEventListener("click",event=>{if(event.target===drawer){const r=drawer.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)closeDrawer();}});
