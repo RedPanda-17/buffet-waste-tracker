@@ -52,13 +52,7 @@ export function renderNavigation(container,currentPage,context=null,onSignOut=nu
   if(!context?.access.allowed){inner.append(accountControls(null,null,""));container.replaceChildren(inner);return;}
   const allowed=routes.filter(([id])=>canOpenPage(context.access,id));
   const role=context.access.isAdmin?"Study administrator":hasManagerAccess(context.access)?"Location manager":"Recorder";
-  if(allowed.length===1){
-    inner.classList.add("recorder-nav");
-    inner.append(accountControls(role,onSignOut,"recorder-account"));
-    container.replaceChildren(inner);return;
-  }
-  inner.append(navLinks(allowed,currentPage,"nav-links desktop-nav"));
-  inner.append(accountControls(role,onSignOut,"desktop-account"));
+  inner.append(accountControls(role,onSignOut,""));
   const toggle=element("button","button nav-menu-toggle");
   toggle.type="button";toggle.setAttribute("aria-label",t("Open navigation"));toggle.setAttribute("aria-haspopup","dialog");toggle.setAttribute("aria-expanded","false");toggle.setAttribute("aria-controls","mobile-navigation");
   const icon=element("span","nav-menu-icon");icon.setAttribute("aria-hidden","true");for(let i=0;i<3;i++)icon.append(element("span"));toggle.append(icon);
@@ -69,14 +63,11 @@ export function renderNavigation(container,currentPage,context=null,onSignOut=nu
   const body=element("div","nav-drawer-body");
   body.append(navLinks(allowed,currentPage,"drawer-links"));
   drawer.append(heading,body);
-  const media=window.matchMedia("(max-width:1100px)");
   const closeDrawer=()=>{if(drawer.open)drawer.close();};
-  const onResize=()=>{if(!media.matches)closeDrawer();};
   toggle.addEventListener("click",()=>{inner.querySelector(".profile-menu").dispatchEvent(new Event("close-profile"));if(!drawer.open){drawer.showModal();toggle.setAttribute("aria-expanded","true");}});
   close.addEventListener("click",closeDrawer);
   drawer.addEventListener("close",()=>toggle.setAttribute("aria-expanded","false"));
   drawer.addEventListener("click",event=>{if(event.target===drawer){const r=drawer.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)closeDrawer();}});
-  media.addEventListener("change",onResize);
-  cleanups.set(container,()=>{removeOutside();media.removeEventListener("change",onResize);closeDrawer();});
+  cleanups.set(container,()=>{removeOutside();closeDrawer();});
   container.replaceChildren(inner,drawer);
 }

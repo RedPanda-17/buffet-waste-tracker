@@ -1,7 +1,7 @@
 import {t,localizeStatic} from "../i18n/locale.js?v=29";
 import { getClient } from "../core/supabase-client.js";
 import { signIn,getVerifiedContext } from "../core/auth.js";
-import { renderNavigation } from "../components/navigation.js?v=32";
+import { renderNavigation } from "../components/navigation.js?v=33";
 
 import {landingPage} from "../utils/access.js?v=18";
 localizeStatic();
