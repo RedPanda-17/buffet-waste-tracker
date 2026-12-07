@@ -1,3 +1,4 @@
+import {t} from "../i18n/locale.js?v=29";
 import { fieldOptions } from "./admin-config.js?v=11";
 import { normalizeSchedule } from "../utils/schedules.js";
 
@@ -6,12 +7,12 @@ export function buildEditor(container,section,data,original,prefill={}) {
   const controls={};
   for(const field of section.fields) {
     const label=document.createElement("label");
-    const caption=document.createElement("span"); caption.textContent=field.label;
+    const caption=document.createElement("span"); caption.textContent=t(field.label);
     const input=document.createElement(field.type==="select"?"select":"input");
     input.name=field.name; input.id="edit-"+field.name;
     if(field.type==="select") {
       const placeholder=new Option("Select…","");input.add(placeholder);
-      for(const opt of fieldOptions(field,data,original))input.add(new Option(opt.label,opt.value));
+      for(const opt of fieldOptions(field,data,original))input.add(new Option(t(opt.label),opt.value));
     } else input.type=field.type;
     const value=original?.[field.name]??prefill[field.name]??field.default??"";
     if(field.type==="checkbox") {input.checked=value===true;label.className="check-field";label.append(input,caption);}

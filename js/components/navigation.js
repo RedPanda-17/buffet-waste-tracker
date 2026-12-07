@@ -33,6 +33,10 @@ export function renderNavigation(container,currentPage,context=null,onSignOut=nu
   const brand=element("a","brand",t("Buffet Waste Tracker"));
   brand.href=context?.access.allowed?"./"+landingPage(context.access)+".html":"./index.html";
   inner.append(brand);
+  const outside=event=>{const menu=inner.querySelector(".profile-menu");if(menu?.open&&!menu.contains(event.target))menu.open=false;};
+  document.addEventListener("click",outside);
+  const removeOutside=()=>document.removeEventListener("click",outside);
+  cleanups.set(container,removeOutside);
   if(!context?.access.allowed){inner.append(accountControls(null,null,""));container.replaceChildren(inner);return;}
   const allowed=routes.filter(([id])=>canOpenPage(context.access,id));
   const role=context.access.isAdmin?"Study administrator":hasManagerAccess(context.access)?"Location manager":"Recorder";
@@ -61,6 +65,6 @@ export function renderNavigation(container,currentPage,context=null,onSignOut=nu
   drawer.addEventListener("close",()=>toggle.setAttribute("aria-expanded","false"));
   drawer.addEventListener("click",event=>{if(event.target===drawer){const r=drawer.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)closeDrawer();}});
   media.addEventListener("change",onResize);
-  cleanups.set(container,()=>{media.removeEventListener("change",onResize);closeDrawer();});
+  cleanups.set(container,()=>{removeOutside();media.removeEventListener("change",onResize);closeDrawer();});
   container.replaceChildren(inner,drawer);
 }

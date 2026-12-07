@@ -9,10 +9,12 @@ function initialLanguage(){
  return selected;
 }
 export const language=initialLanguage();
-export function t(text){return language==="es"&&Object.hasOwn(es,text)?es[text]:text;}
+export function translate(text,locale="en"){return locale==="es"&&Object.hasOwn(es,text)?es[text]:text;}
+export function t(text){return translate(text,language);}
 export function changeLanguage(next){
  if(!["en","es"].includes(next)||next===language)return;
  if(document.querySelector("#settings-editor:not([hidden]),#history-editor:not([hidden])")&&!window.confirm(t("Changing language reloads the page. Unsaved changes will be lost. Continue?")))return;
+ if(!document.dispatchEvent(new CustomEvent("app-language-change",{cancelable:true})))return;
  const url=new URL(window.location.href);url.searchParams.set("lang",next);window.location.assign(url.href);
 }
 export function localizeStatic(){

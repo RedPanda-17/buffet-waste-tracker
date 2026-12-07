@@ -1,6 +1,7 @@
+import {t} from "../i18n/locale.js?v=29";
 import { quantityValue } from "../utils/recording.js";
 import { unitLabel,currentChecklist } from "../utils/history.js?v=17";
-import {mountProductChecklist} from "./product-checklist.js?v=17";
+import {mountProductChecklist} from "./product-checklist.js?v=29";
 import { createWasteEntry } from "./waste-entry.js?v=10";
 function existingEntry(entry,catalog,onRemove){
   const element=document.createElement("div");element.className="waste-row";

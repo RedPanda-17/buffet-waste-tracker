@@ -8,8 +8,8 @@ import { loadHistoryLocations,loadHistory,loadLogDetail,correctWasteLog } from "
 import { periodLabels,formatSubmitted,canCorrect } from "../utils/history.js?v=5";
 import { localBusinessDate } from "../utils/recording.js";
 import { periodCsv,itemCsv,downloadCsv } from "../utils/csv-export.js?v=17";
-import { renderLogDetail } from "../components/history-detail.js?v=17";
-import { buildCorrectionEditor } from "../components/correction-editor.js?v=17";
+import { renderLogDetail } from "../components/history-detail.js?v=29";
+import { buildCorrectionEditor } from "../components/correction-editor.js?v=29";
 
 import {mountFactorEditor} from "../components/factor-editor.js?v=29";
 import {canViewLocation} from "../utils/access.js?v=18";
@@ -22,7 +22,7 @@ function editMsg(text,error=false){$("correction-status").textContent=text;$("co
 function filters(){return {location:$("history-location").value,from:$("history-from").value,to:$("history-to").value,period:$("history-period").value};}
 function renderList(){
   const container=$("history-list");container.replaceChildren();
-  $("history-count").textContent=logs.length+" submission"+(logs.length===1?"":"s");
+  $("history-count").textContent=logs.length+t(" submission")+(logs.length===1?"":"s");
   $("export-logs").disabled=!logs.length;$("export-items").disabled=!logs.length;
   if(!logs.length){const p=document.createElement("p");p.className="empty";p.textContent=t("No submissions match these filters.");container.append(p);return;}
   const wrap=document.createElement("div");wrap.className="table-wrap";
@@ -31,7 +31,7 @@ function renderList(){
   const body=table.createTBody();
   for(const log of logs){
     const tr=body.insertRow();
-    for(const v of [formatDate(log.business_date),log.location_name_snapshot,t(periodLabels[log.period]),log.waste_entries.length,(log.zero_waste?t("Zero waste"):t("Submitted"))+(log.correction_history.length?" · Corrected":""),formatSubmitted(log.submitted_at,log.timezone_snapshot)])tr.insertCell().textContent=String(v);
+    for(const v of [formatDate(log.business_date),log.location_name_snapshot,t(periodLabels[log.period]),log.waste_entries.length,(log.zero_waste?t("Zero waste"):t("Submitted"))+(log.correction_history.length?t(" · Corrected"):""),formatSubmitted(log.submitted_at,log.timezone_snapshot)])tr.insertCell().textContent=String(v);
     const b=document.createElement("button");b.type="button";b.className="button";b.textContent=t("View");b.addEventListener("click",()=>{if(!busy)void openDetail(log.id);});tr.insertCell().append(b);
   }
   wrap.append(table);container.append(wrap);

@@ -38,6 +38,7 @@ for(const field of [itemFields,observationFields]){
  field.addEventListener("change",()=>{dirty=true;});
 }
 window.addEventListener("beforeunload",event=>{if(dirty){event.preventDefault();event.returnValue="";}});
+document.addEventListener("app-language-change",event=>{if(saving||reviewing){event.preventDefault();window.alert(t("Please finish saving before changing the language."));return;}if(dirty){if(!window.confirm(t("Changing language reloads the page. Unsaved changes will be lost. Continue?"))){event.preventDefault();return;}dirty=false;}});
 function updateHint(){
  const p=periods.find(p=>p.period===period.value);const loc=selection();
  if(!p||!loc)return;

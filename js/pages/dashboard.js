@@ -28,7 +28,7 @@ function historyLink(f){const params=new URLSearchParams(f);$("dash-history").hr
 function renderDetails(){
  if(!applied)return;
  const mode=$("detail-period").value,periodIds=selectedPeriodIds(mode),logs=filterDetailLogs(applied.logs,mode);
- const labels=periodSeries.filter(p=>periodIds.includes(p.id)).map(p=>p.label);
+ const labels=periodSeries.filter(p=>periodIds.includes(p.id)).map(p=>t(p.label));
  $("detail-scope-note").textContent=(periodIds.length===3?t("All periods"):labels.join(" + "))+" · "+logs.length+" submitted period"+(logs.length===1?"":"s");
  renderDetailedAnalysis($,summarizeWaste(logs),logs,periodIds);
  renderDetailedCost($,summarizeCost(logs,applied.rates),periodIds);
@@ -62,7 +62,7 @@ async function refresh(){
   if(JSON.stringify(filters())===JSON.stringify(f))external.setScope(rates.status==="fulfilled"?cost:null,$("dash-scope").textContent);
   $("analysis-content").hidden=false;
  }else errors.push(history.reason.message);
- status(errors.length?"Some dashboard data could not load: "+errors.join("; "):"",errors.length>0);
+ status(errors.length?t("Some dashboard data could not load: ")+errors.join("; "):"",errors.length>0);
 }
 $("dashboard-filter").addEventListener("submit",e=>{e.preventDefault();void refresh();});
 async function start(){
@@ -76,6 +76,6 @@ async function start(){
   $("dash-location").addEventListener("change",()=>{dateSelector.recalculate();external.setScope(null,"");});
   for(const id of ["dash-from","dash-to"])$(id).addEventListener("input",()=>external.setScope(null,""));
   $("dashboard-filter-fields").disabled=false;await refresh();
- }catch(error){status("Unable to load dashboard: "+error.message,true);}
+ }catch(error){status(t("Unable to load dashboard: ")+error.message,true);}
 }
 void start();
