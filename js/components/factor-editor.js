@@ -1,3 +1,4 @@
+import {t} from "../i18n/locale.js?v=29";
 // Capture observed factors once per buffet period. Legacy records remain unassessed until explicitly reviewed.
 export function mountFactorEditor(container,catalog,previous=undefined){
  container.replaceChildren();
@@ -10,7 +11,7 @@ export function mountFactorEditor(container,catalog,previous=undefined){
  if(previous===null){
   const label=document.createElement("label");label.className="factor-check";
   assess=document.createElement("input");assess.type="checkbox";
-  label.append(assess,"Review contributing factors for this historical period");container.append(label);
+  label.append(assess,t("Review contributing factors for this historical period"));container.append(label);
   list.hidden=true;
   assess.addEventListener("change",()=>{list.hidden=!assess.checked;});
  }
@@ -21,7 +22,7 @@ export function mountFactorEditor(container,catalog,previous=undefined){
   input.addEventListener("change",()=>{
    if(input.checked)for(const c of controls)if(c.input!==input&&(unknown||c.unknown))c.input.checked=false;
   });
-  label.append(input,r.name);list.append(label);controls.push({input,unknown});
+  label.append(input,t(r.name));list.append(label);controls.push({input,unknown});
  }
  container.append(list);
  return {read(){return assess&&!assess.checked?null:controls.filter(c=>c.input.checked).map(c=>c.input.value);}};

@@ -1,4 +1,5 @@
-import { renderNavigation } from "../components/navigation.js?v=28";
+import {t} from "../i18n/locale.js?v=29";
+import { renderNavigation } from "../components/navigation.js?v=29";
 import { getClient } from "./supabase-client.js";
 import { getVerifiedContext, signOut } from "./auth.js";
 import { canOpenPage,landingPage } from "../utils/access.js?v=18";
@@ -22,7 +23,7 @@ export async function initializePage(page) {
     renderNavigation(header, page, null);
   }
   async function logout() {
-    lock("Signing out…");
+    lock(t("Signing out…"));
     try { await signOut(client); }
     catch (error) { lock(error.message); }
   }
@@ -33,12 +34,12 @@ export async function initializePage(page) {
     try {
       context = await getVerifiedContext(client);
       if (!context) {
-        lock("You need to sign in.");
+        lock(t("You need to sign in."));
         location.replace("./index.html");
         return null;
       }
       if (!canOpenPage(context.access, page)) {
-        lock(context.access.allowed ? "This page is not available to your role." : "Your account has not been assigned to this study. Contact the study administrator.");
+        lock(context.access.allowed ? t("This page is not available to your role.") : t("Your account has not been assigned to this study. Contact the study administrator."));
         if(context.access.allowed&&landingPage(context.access)==="record"){location.replace("./record.html");return null;}
         if (context.access.allowed) renderNavigation(header, page, context, logout);
         return null;
@@ -48,7 +49,7 @@ export async function initializePage(page) {
       main.hidden = false;
       return context;
     } catch (error) {
-      lock(error.message || "Unable to verify access.");
+      lock(error.message || t("Unable to verify access."));
       return null;
     } finally { pending = false; }
   }
@@ -57,7 +58,7 @@ export async function initializePage(page) {
     client.auth.onAuthStateChange(event => {
       if (event === "SIGNED_OUT") {
         context = null;
-        lock("You have been signed out.");
+        lock(t("You have been signed out."));
         location.replace("./index.html");
       }
     });
@@ -68,7 +69,7 @@ export async function initializePage(page) {
     window.addEventListener("pageshow", event => { if (event.persisted) void verify(); });
     return await verify();
   } catch (error) {
-    lock(error.message || "Application connection unavailable.");
+    lock(error.message || t("Application connection unavailable."));
     return null;
   }
 }
