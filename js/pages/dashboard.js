@@ -6,7 +6,7 @@ import {loadToday} from "../services/dashboard-service.js?v=17";
 import {localBusinessDate} from "../utils/recording.js";
 import {mountDatePresets} from "../components/date-presets.js?v=2";
 import {summarizeWaste} from "../utils/dashboard.js?v=4";
-import {renderToday,renderOverview,renderDetailedAnalysis} from "../components/dashboard-view.js?v=30";
+import {renderToday,renderOverview,renderDetailedAnalysis} from "../components/dashboard-view.js?v=31";
 import {loadCostRates} from "../services/cost-service.js";
 import {summarizeCost,previousRange} from "../utils/cost-analysis.js";
 import {renderCostOverview,renderDetailedCost} from "../components/cost-view.js?v=30";

@@ -1,12 +1,13 @@
-import {t as translateLabel} from "../i18n/locale.js?v=29";
+import {t as translateLabel,language} from "../i18n/locale.js?v=29";
 import {formatDate} from "../utils/date-display.js";
 import {summarizeToday} from "../utils/dashboard.js?v=4";
 import {formatCheckpoint} from "../utils/time-display.js";
 import {trafficLabels,periodLabels,formatSubmitted} from "../utils/history.js?v=5";
-import {summarizeFactors,factorText} from "../utils/factors.js";
+import {summarizeFactors} from "../utils/factors.js";
 const number=new Intl.NumberFormat("en-US",{maximumFractionDigits:2});
 const fmt=n=>number.format(n);
 const pct=(n,d)=>d?Math.round(n/d*100)+"%":"—";
+const wording=(en,es)=>language==="es"?es:en;
 function el(tag,text,cls){const node=document.createElement(tag);if(text!==undefined)node.textContent=String(text);if(cls)node.className=cls;return node;}
 function empty(container,text){container.replaceChildren(el("p",text,"empty"));}
 function link(label,url){const a=el("a",label,"button");a.href=url;return a;}
@@ -56,17 +57,29 @@ export function renderDetailedAnalysis($,s,logs,periodIds){
  bars($("weight-products"),s.weightProducts.map(p=>({name:p.name+" · "+p.category,value:p.quantity})),"lb");
  table($("count-products"),[translateLabel("Product"),translateLabel("Category"),translateLabel("Quantity"),translateLabel("Count unit")],s.countProducts.map(p=>[p.name,p.category,fmt(p.quantity),p.unit]));
  table($("period-comparison"),[translateLabel("Period"),translateLabel("Submitted"),translateLabel("Zero waste"),translateLabel("Recorded lb"),translateLabel("Avg lb / log"),translateLabel("Shortage rate")],s.periods.filter(p=>periodIds.includes(p.period)).map(p=>[translateLabel(periodLabels[p.period]),p.logs,p.zero,p.logs?fmt(p.weightLb):"—",p.averageLb===null?"—":fmt(p.averageLb),pct(p.shortages,p.knownShortages)]));
- bars($("traffic-breakdown"),s.logs?Object.entries(s.traffic).map(([key,value])=>({name:translateLabel(trafficLabels[key]),value})):[]);
- const factors=summarizeFactors(logs);
- $("factor-coverage").textContent=factors.assessed+" assessed periods · "+factors.none+" reported no factors · "+factors.unknown+" unknown · "+factors.legacy+" legacy / not collected";
+ const trafficMissing=s.traffic.unknown||0;
+ const trafficRows=["slower","as_expected","busier"].map(key=>({name:translateLabel(trafficLabels[key]),value:s.traffic[key]||0}));
+ bars($("traffic-breakdown"),s.logs>trafficMissing?trafficRows:[]);
+ $("traffic-coverage").hidden=!trafficMissing;
+ $("traffic-coverage").textContent=trafficMissing?trafficMissing+wording(" periods without a traffic response"," periodos sin respuesta de afluencia"):"";
+ const factors=summarizeFactors(logs),notAssessed=factors.unknown+factors.legacy;
+ $("factor-coverage").textContent=factors.assessed+wording(" assessed periods"," periodos evaluados")+" · "+factors.none+wording(" reported no factors"," sin factores reportados")+(notAssessed?" · "+notAssessed+wording(" not assessed"," sin evaluar"):"");
+ $("factor-interpretation").textContent=wording("Percentages use assessed periods, including those reporting no factors. Totals may exceed 100% because a period can have multiple factors. Observations do not establish how much waste was caused by any factor.","Los porcentajes incluyen los periodos evaluados, incluso los que no reportaron factores. El total puede superar el 100% porque un periodo puede tener varios factores. Las observaciones no indican cuánto desperdicio causó cada factor.")+(notAssessed?wording(" Periods without an assessment are excluded."," Se excluyen los periodos sin evaluación."):"");
  const factorBox=$("factor-breakdown");factorBox.replaceChildren();
  if(!factors.factors.length)empty(factorBox,factors.assessed?translateLabel("No contributing factors reported in assessed periods."):translateLabel("No contributing factor assessments for this selection. New logs will populate this analysis."));
- else for(const f of factors.factors){const row=el("div",undefined,"bar-row"),p=el("progress");p.max=factors.assessed;p.value=f.value;p.setAttribute("aria-label",f.name);row.append(el("span",f.name),p,el("strong",f.value+" periods · "+pct(f.value,factors.assessed)));factorBox.append(row);}
+ else for(const f of factors.factors){const row=el("div",undefined,"bar-row"),p=el("progress");p.max=factors.assessed;p.value=f.value;p.setAttribute("aria-label",translateLabel(f.name));row.append(el("span",translateLabel(f.name)),p,el("strong",f.value+wording(" periods"," periodos")+" · "+pct(f.value,factors.assessed)));factorBox.append(row);}
  const recent=$("recent-observations");recent.replaceChildren();
  if(!logs.length)empty(recent,translateLabel("No observations in this date range."));
  for(const log of logs.slice(0,5)){
   const item=el("div",undefined,"dash-observation");
-  item.append(el("h3",log.location_name_snapshot+" · "+translateLabel(periodLabels[log.period])+" · "+formatDate(log.business_date)),el("div",translateLabel(trafficLabels[log.traffic_observation])+" · Shortages: "+log.shortage_observation+" · "+(log.zero_waste?translateLabel("Zero waste"):log.waste_entries.length+" item lines"),"muted"),el("p",factorText(log.period_factors),"muted"),el("p",log.period_notes),link(translateLabel("View submission"),"./history.html?log="+encodeURIComponent(log.id)));
+  const meta=[];
+  if(["slower","as_expected","busier"].includes(log.traffic_observation))meta.push(translateLabel(trafficLabels[log.traffic_observation]));
+  if(["yes","no"].includes(log.shortage_observation))meta.push(translateLabel("Shortages")+": "+translateLabel(log.shortage_observation==="yes"?"Yes":"No"));
+  meta.push(log.zero_waste?translateLabel("Zero waste"):log.waste_entries.length+wording(" item lines"," productos registrados"));
+  const assessment=Array.isArray(log.period_factors)&&!log.period_factors.some(f=>f.name.toLowerCase()==="unknown");
+  item.append(el("h3",log.location_name_snapshot+" · "+translateLabel(periodLabels[log.period])+" · "+formatDate(log.business_date)),el("div",meta.join(" · "),"muted"));
+  if(assessment)item.append(el("p",log.period_factors.length?log.period_factors.map(f=>translateLabel(f.name)).join("; "):wording("No contributing factors reported","Sin factores contribuyentes reportados"),"muted"));
+  item.append(el("p",log.period_notes),link(translateLabel("View submission"),"./history.html?log="+encodeURIComponent(log.id)));
   recent.append(item);
  }
 }
