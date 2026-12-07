@@ -8,7 +8,7 @@ import {summarizeWaste} from "../utils/dashboard.js?v=4";
 import {renderToday,renderOverview,renderDetailedAnalysis} from "../components/dashboard-view.js?v=13";
 import {loadCostRates} from "../services/cost-service.js";
 import {summarizeCost,previousRange} from "../utils/cost-analysis.js";
-import {renderCostOverview,renderDetailedCost} from "../components/cost-view.js?v=13";
+import {renderCostOverview,renderDetailedCost} from "../components/cost-view.js?v=27";
 import {selectedPeriodIds,filterDetailLogs,periodSeries} from "../utils/trend-analysis.js?v=13";
 import {mountDashboardTabs,mountCurrentOperations} from "../components/dashboard-tabs.js";
 import {mountTrend} from "../components/trend-view.js?v=13";

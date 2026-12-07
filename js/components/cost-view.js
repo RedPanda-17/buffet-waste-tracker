@@ -37,11 +37,9 @@ export function renderCostOverview($,s,prior,range){
  $("metric-avg-context").textContent=complete?"Includes zero-waste submissions":"Missing cost rates";
  const top=s.products.find(p=>p.cents>0);
  $("metric-top-product").textContent=top?.name||"—";
- $("metric-top-note").textContent=top?money(top.cents)+" wasted":"No priced waste";
- $("metric-top-context").textContent=top?percent(top.cents,s.cents)+" of recorded waste cost":"";
- const first=s.products.filter(p=>p.cents>0).slice(0,2),sum=first.reduce((a,p)=>a+p.cents,0);
- $("cost-insight-text").textContent=first.length?first.map(p=>p.name).join(" and ")+(first.length===1?" accounts":" account")+" for "+(sum/s.cents*100).toFixed(1)+"% of recorded waste cost ("+money(sum)+"). Review quantities, production timing and contributing factors; high unit cost alone does not indicate poor performance.":hasData?"No positive priced waste in these submissions.":"No submissions in this date range.";
- $("cost-coverage").textContent=(s.missing?"Some estimated costs are unavailable. * Partial total; contact the administrator to review pricing. ":"")+ "Estimated cost · submitted records only. Compare recording coverage and guest traffic before judging improvement.";
+ $("metric-top-note").textContent=top?money(top.cents)+" recorded":"No priced waste";
+ $("metric-top-context").textContent=top?percent(top.cents,s.cents)+(complete?" of recorded waste cost":" of priced waste cost"):"";
+ $("cost-coverage").textContent=(s.missing?"* Partial total: "+s.missing+" recorded item line"+(s.missing===1?" has":"s have")+" no matching cost rate. ":"")+"Estimated cost · "+s.logs+" submitted period"+(s.logs===1?"":"s")+" · historical recording completeness unavailable.";
 }
 export function renderDetailedCost($,s,periodIds){
  bars($("cost-product-bars"),s.products.filter(p=>p.cents>0).slice(0,5));

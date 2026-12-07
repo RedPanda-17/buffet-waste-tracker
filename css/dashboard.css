@@ -38,7 +38,6 @@
 .today-stat.has-overdue strong {color:#8a4c08;}
 
 #metric-top-product {font-size:clamp(1.15rem,2.3vw,1.65rem);overflow-wrap:anywhere;}
-#cost-insight-text {margin:.75rem 0;}
 
 /* Compact, consistent performance cards and progressive disclosure. */
 .dash-metrics {grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;}
@@ -50,12 +49,7 @@
 .kpi-card p {margin:0;line-height:1.45;}
 .kpi-card .kpi-insight {font-size:.88rem;font-weight:650;color:var(--ink);}
 .kpi-card .kpi-context {font-size:.77rem;color:var(--muted);}
-.kpi-insight[data-direction="up"] {color:#a33325;}
-.kpi-insight[data-direction="down"] {color:var(--primary);}
 #metric-top-product {font-size:clamp(1.4rem,2.6vw,2rem);letter-spacing:-.025em;}
-.focus-panel {border-left:3px solid var(--primary);}
-.focus-panel h2 {font-size:1rem;margin:0;}
-#cost-insight-text {margin:.55rem 0;font-size:1rem;line-height:1.5;}
 #cost-coverage {font-size:.8rem;margin:0;}
 .analysis-workspace {display:grid;gap:1rem;}
 .analysis-tabs {display:flex;flex-wrap:wrap;gap:.4rem;padding-bottom:.8rem;border-bottom:1px solid var(--border);}
