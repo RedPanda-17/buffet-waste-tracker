@@ -24,7 +24,7 @@ function accountControls(role,onSignOut,cls){
  const setOpen=open=>{details.dataset.open=String(open);trigger.setAttribute("aria-expanded",String(open));menu.hidden=!open;dismiss.hidden=!open;};
  const closeMenu=()=>setOpen(false);
  const close=element("button","profile-close","×");close.type="button";close.setAttribute("aria-label",t("Close navigation"));close.addEventListener("click",()=>{closeMenu();trigger.focus();});
- menu.append(close);if(role)menu.append(element("p","profile-role",t(role)));menu.append(element("p","profile-label",t("Language")));
+ const heading=element("div","profile-heading");heading.append(element("p","profile-role",t(role||"Account")),close);menu.append(heading,element("p","profile-label",t("Language")));
  for(const [code,label] of [["en","English"],["es","Español"]]){
   const button=element("button","profile-option",label);button.type="button";button.lang=code;button.setAttribute("aria-pressed",String(language===code));button.addEventListener("click",()=>{closeMenu();if(code!==language)changeLanguage(code);});menu.append(button);
  }
