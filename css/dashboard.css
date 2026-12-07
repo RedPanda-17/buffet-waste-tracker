@@ -145,3 +145,15 @@
 .external-results span {font-size:.8rem;color:var(--muted);}
 .external-results strong {font-size:1.45rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
 @media(max-width:700px){.external-fields input,.global-scope-fields input,.global-scope-fields select {font-size:16px;}}
+
+/* Shared date tooltip, outside the scrollable chart to prevent clipping. */
+.trend-chart-shell {position:relative;min-width:0;}
+.trend-hit-area {fill:transparent;pointer-events:all;cursor:crosshair;}
+.trend-tooltip {position:absolute;z-index:3;top:.5rem;left:.5rem;width:max-content;max-width:min(260px,calc(100% - 16px));padding:.65rem .8rem;background:var(--surface);color:var(--ink);border:1px solid var(--border);border-radius:10px;box-shadow:0 6px 20px rgb(24 48 36 / 16%);pointer-events:none;font-size:.82rem;line-height:1.35;}
+.trend-tooltip-date {display:block;padding-bottom:.45rem;border-bottom:1px solid var(--border);margin-bottom:.2rem;font-size:.85rem;}
+.trend-tooltip-row {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.15rem .75rem;padding:.35rem 0;}
+.trend-tooltip-row + .trend-tooltip-row {border-top:1px solid var(--border);}
+.trend-tooltip-label {display:flex;align-items:center;gap:.4rem;min-width:0;overflow-wrap:anywhere;}
+.trend-tooltip-label .trend-swatch {flex:none;width:16px;}
+.trend-tooltip-value {font-variant-numeric:tabular-nums;color:var(--series-color);white-space:nowrap;}
+.trend-tooltip-context {grid-column:1/-1;color:var(--muted);font-size:.73rem;overflow-wrap:anywhere;}

@@ -73,3 +73,9 @@ export function filterDetailLogs(logs,mode){
  const ids=selectedPeriodIds(mode);
  return logs.filter(log=>ids.includes(log.period));
 }
+
+// Convert a horizontal plot coordinate to its nearest calendar bucket.
+export function nearestTrendIndex(position,left,width,count){
+ if(!Number.isFinite(position)||!Number.isFinite(left)||!Number.isFinite(width)||width<=0||!Number.isInteger(count)||count<1)return -1;
+ return Math.max(0,Math.min(count-1,Math.round((position-left)/width*(count-1))));
+}

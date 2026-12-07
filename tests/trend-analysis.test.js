@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {bucketKey,buildTrend,trendOptions,buildTrendSeries,summarizeTrendSeries,automaticGrouping,selectedPeriodIds,filterDetailLogs} from "../js/utils/trend-analysis.js";
+import {bucketKey,buildTrend,trendOptions,buildTrendSeries,summarizeTrendSeries,automaticGrouping,selectedPeriodIds,filterDetailLogs,nearestTrendIndex} from "../js/utils/trend-analysis.js";
 const rate={product_id:"p",unit:"lb",count_label:null,effective_from:"2026-09-01",unit_cost:2};
 const entry=(quantity,unit="lb",label=null)=>({product_id:"p",product_name_snapshot:"Example",quantity,unit_snapshot:unit,count_label_snapshot:label});
 const log=(date,entries,shortage="no")=>({business_date:date,waste_entries:entries,shortage_observation:shortage});
@@ -49,4 +49,17 @@ test("shared detailed scope matches selected trend series and preserves global r
   assert.equal(series.reduce((a,s)=>a+s.rows.reduce((b,r)=>b+(r.value??0),0),0),filtered.reduce((a,l)=>a+l.waste_entries[0].quantity*2,0));
  }
  assert.equal(logs.length,3);
+});
+
+test("chart hover selects nearest date across the entire plot and clamps edges",()=>{
+ assert.equal(nearestTrendIndex(90,90,645,5),0);
+ assert.equal(nearestTrendIndex(400,90,645,5),2);
+ assert.equal(nearestTrendIndex(171,90,645,5),1);
+ assert.equal(nearestTrendIndex(735,90,645,5),4);
+ assert.equal(nearestTrendIndex(800,90,645,5),4);
+ assert.equal(nearestTrendIndex(0,90,645,5),0);
+ assert.equal(nearestTrendIndex(400,90,645,1),0);
+ assert.equal(nearestTrendIndex(400,90,645,0),-1);
+ assert.equal(nearestTrendIndex(400,90,0,5),-1);
+ assert.equal(nearestTrendIndex(NaN,90,645,5),-1);
 });

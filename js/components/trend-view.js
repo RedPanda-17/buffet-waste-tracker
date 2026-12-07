@@ -1,5 +1,5 @@
 import {t as translateLabel} from "../i18n/locale.js?v=29";
-import {buildTrendSeries,summarizeTrendSeries,trendOptions,automaticGrouping} from "../utils/trend-analysis.js?v=13";
+import {buildTrendSeries,summarizeTrendSeries,trendOptions,automaticGrouping,nearestTrendIndex} from "../utils/trend-analysis.js?v=14";
 import {formatDate} from "../utils/date-display.js";
 const metricLabels={total:translateLabel("Total waste cost"),average:translateLabel("Waste per buffet period"),quantity:translateLabel("Recorded quantity"),shortage:translateLabel("Shortage rate")};
 const money=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"});
@@ -10,10 +10,10 @@ function node(tag,text,cls){const n=document.createElement(tag);if(text!==undefi
 function rangeLabel(row){return row.from===row.to?formatDate(row.from):formatDate(row.from)+" – "+formatDate(row.to);}
 function tickLabel(row,group){return group==="monthly"?new Intl.DateTimeFormat("en-US",{month:"short",year:"2-digit",timeZone:"UTC"}).format(new Date(row.key+"T12:00:00Z")):formatDate(row.from).slice(0,5);}
 function formatter(metric,unit){return v=>v===null?"—":metric==="shortage"?number.format(v)+"%":metric==="quantity"?number.format(v)+" "+unit:money.format(v);}
-function chart(container,series,format,group,metric,detail){
- container.replaceChildren();detail.textContent="";
+function chart(container,series,format,group,metric,detail,tooltip){
+ container.replaceChildren();detail.textContent="";tooltip.hidden=true;
  const rows=series[0]?.rows||[];
- if(!series.some(s=>s.rows.some(r=>r.value!==null))){container.append(node("p","No plottable data for this selection.","empty"));return;}
+ if(!series.some(s=>s.rows.some(r=>r.value!==null))){container.append(node("p",translateLabel("No plottable data for this selection."),"empty"));return;}
  const w=760,h=286,left=90,right=25,top=20,bottom=46,ph=h-top-bottom,pw=w-left-right;
  const maxValue=Math.max(...series.flatMap(s=>s.rows.map(r=>r.value??0)));
  const rough=maxValue/4||1,power=10**Math.floor(Math.log10(rough)),step=([1,2,2.5,5,10].find(x=>x*power>=rough)||10)*power;
@@ -29,22 +29,74 @@ function chart(container,series,format,group,metric,detail){
   s.rows.forEach((r,i)=>{if(r.value===null){previous=false;return;}path+=(previous?" L ":" M ")+x(i)+" "+y(r.value);previous=true;});
   if(path)plot.append(svg("path",{d:path,class:"trend-line trend-series-"+s.id}));
  }
- const dots=[];let selected=rows.findLastIndex((r,i)=>series.some(s=>s.rows[i].value!==null));
- const guide=svg("line",{x1:x(selected),x2:x(selected),y1:top,y2:h-bottom,class:"trend-guide"});plot.append(guide);
+ const dots=[];let selected=-1;
+ const latest=rows.findLastIndex((r,i)=>series.some(s=>s.rows[i].value!==null));
+ const guide=svg("line",{x1:x(latest),x2:x(latest),y1:top,y2:h-bottom,class:"trend-guide"});plot.append(guide);
  function choose(i){
-  if(i<0||i>=rows.length)return;selected=i;
+  if(i<0||i>=rows.length||i===selected)return;selected=i;
   guide.setAttribute("x1",x(i));guide.setAttribute("x2",x(i));
   for(const [j,d] of dots)d.classList.toggle("selected",i===j);
-  detail.replaceChildren(node("strong",rangeLabel(rows[i])+(rows[i].partial?" · partial calendar bucket":"")));
-  for(const s of series){const r=s.rows[i];detail.append(node("span",translateLabel(s.label)+": "+format(r.value)+" · "+r.logs+translateLabel(" submitted")+(metric==="shortage"?" · "+r.known+translateLabel(" known"):"")+(r.missing?translateLabel(" · Cost unavailable"):"")));}
+  const date=rangeLabel(rows[i])+(rows[i].partial?translateLabel(" · partial"):"");
+  detail.replaceChildren(node("strong",date));
+  tooltip.replaceChildren(node("strong",date,"trend-tooltip-date"));
+  for(const s of series){
+   const r=s.rows[i],label=translateLabel(s.label),value=format(r.value);
+   const status=r.missing?translateLabel("Cost unavailable"):!r.logs?translateLabel("No submissions"):metric==="shortage"&&!r.known?translateLabel("No known responses"):"";
+   const context=r.logs+translateLabel(" submitted")+(metric==="shortage"?" · "+r.known+translateLabel(" known"):"")+(status?" · "+status:"");
+   detail.append(node("span",label+": "+value+" · "+context));
+   const item=node("div",undefined,"trend-tooltip-row trend-series-"+s.id);
+   const name=node("span",undefined,"trend-tooltip-label");
+   name.append(node("i",undefined,"trend-swatch"),node("span",label));
+   item.append(name,node("strong",value,"trend-tooltip-value"),node("small",context,"trend-tooltip-context"));
+   tooltip.append(item);
+  }
  }
- for(const s of series)s.rows.forEach((r,i)=>{if(r.value===null)return;const dot=svg("circle",{cx:x(i),cy:y(r.value),r:rows.length>60?2.5:4,class:"trend-point trend-series-"+s.id});dot.append(svg("title",{},translateLabel(s.label)+" · "+rangeLabel(r)+": "+format(r.value)));dot.addEventListener("pointerenter",()=>choose(i));dot.addEventListener("click",()=>choose(i));dots.push([i,dot]);plot.append(dot);});
+ for(const s of series)s.rows.forEach((r,i)=>{
+  if(r.value===null)return;
+  const dot=svg("circle",{cx:x(i),cy:y(r.value),r:rows.length>60?2.5:4,class:"trend-point trend-series-"+s.id});
+  dots.push([i,dot]);plot.append(dot);
+ });
+ // A single hit area covers the plot; the x-coordinate selects every series for that date.
+ const hit=svg("rect",{x:left,y:top,width:pw,height:ph,class:"trend-hit-area","aria-hidden":"true"});plot.append(hit);
+ const shell=container.parentElement;
+ const hide=()=>{tooltip.hidden=true;};
+ function show(){
+  if(selected<0)return;
+  const bounds=plot.getBoundingClientRect(),outer=shell.getBoundingClientRect();
+  if(!bounds.width||!outer.width)return;
+  const anchor=bounds.left+x(selected)/w*bounds.width-outer.left;
+  if(anchor<0||anchor>outer.width){hide();return;}
+  tooltip.hidden=false;
+  const width=tooltip.offsetWidth,margin=8,gap=12;
+  const preferred=anchor+gap+width<=outer.width-margin?anchor+gap:anchor-gap-width;
+  tooltip.style.left=Math.max(margin,Math.min(outer.width-width-margin,preferred))+"px";
+ }
+ function selectAt(e){
+  const bounds=plot.getBoundingClientRect();
+  if(!bounds.width)return;
+  const i=nearestTrendIndex((e.clientX-bounds.left)*w/bounds.width,left,pw,rows.length);
+  if(i>=0){choose(i);show();}
+ }
+ const hover=e=>{if(e.pointerType!=="touch")selectAt(e);};
+ hit.addEventListener("pointerenter",hover);
+ hit.addEventListener("pointermove",hover);
+ hit.addEventListener("pointerleave",e=>{if(e.pointerType!=="touch")hide();});
+ // Click handles touch taps without interfering with horizontal scrolling or page gestures.
+ hit.addEventListener("click",selectAt);
+ container.onscroll=hide;
+ container.onblur=hide;
  container.tabIndex=0;container.setAttribute("aria-label",translateLabel("Trend chart; left and right arrows select dates"));
- container.onkeydown=e=>{if(!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;e.preventDefault();const next=e.key==="Home"?0:e.key==="End"?rows.length-1:selected+(e.key==="ArrowLeft"?-1:1);choose(Math.max(0,Math.min(rows.length-1,next)));};
- container.append(plot);choose(selected);
+ container.onfocus=()=>{if(container.matches(":focus-visible"))show();};
+ container.onkeydown=e=>{
+  if(e.key==="Escape"){hide();return;}
+  if(!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;e.preventDefault();
+  const next=e.key==="Home"?0:e.key==="End"?rows.length-1:selected+(e.key==="ArrowLeft"?-1:1);
+  choose(Math.max(0,Math.min(rows.length-1,next)));show();
+ };
+ container.append(plot);choose(latest);
 }
 export function mountTrend($){
- const metric=$("trend-metric"),product=$("trend-product"),groupButtons=$("trend-group-buttons"),period=$("detail-period"),plot=$("trend-chart"),tableWrap=$("trend-table"),detail=$("trend-point-detail");
+ const metric=$("trend-metric"),product=$("trend-product"),groupButtons=$("trend-group-buttons"),period=$("detail-period"),plot=$("trend-chart"),tableWrap=$("trend-table"),detail=$("trend-point-detail"),tooltip=$("trend-tooltip");
  let logs=[],rates=[],filters=null,previousMetric=metric.value,preferredGroup="auto";
  function setProducts(){
   const old=product.value;
@@ -68,7 +120,7 @@ export function mountTrend($){
   const incomplete=series.some(s=>s.rows.some(r=>r.missing));
   priceWarning.hidden=!incomplete;priceWarning.textContent=incomplete?translateLabel("Some cost estimates are unavailable. Contact the administrator to review product pricing."):"";
   const rows=series[0]?.rows||[],compare=series.length>1,tooMany=series.some(s=>s.tooMany);
-  plot.replaceChildren();plot.removeAttribute("tabindex");plot.onkeydown=null;tableWrap.replaceChildren();detail.textContent="";
+  plot.replaceChildren();plot.removeAttribute("tabindex");plot.onkeydown=null;plot.onfocus=null;plot.onblur=null;plot.onscroll=null;tooltip.hidden=true;tooltip.replaceChildren();tableWrap.replaceChildren();detail.textContent="";
   const comparison=$("trend-comparison"),legend=$("trend-legend");
   comparison.replaceChildren();legend.replaceChildren();comparison.hidden=!compare;legend.hidden=!compare;comparison.classList.toggle("two-series",series.length===2);
   $("trend-highlight").hidden=compare;
@@ -91,7 +143,7 @@ export function mountTrend($){
     const key=node("span",undefined,"trend-legend-item trend-series-"+s.id);key.append(node("i",undefined,"trend-swatch"),node("span",translateLabel(s.label)));legend.append(key);
    }
   }
-  chart(plot,series,format,grouping,selected,detail);
+  chart(plot,series,format,grouping,selected,detail,tooltip);
   $("trend-note").textContent=selected==="shortage"?translateLabel("Shortage rate uses known responses within each buffet period, not a specific product."):selected==="quantity"?translateLabel("Quantities are kept compatible: weights in pounds, counts by product and count label."):selected==="average"?translateLabel("Average per submitted period, including zero waste and periods with no waste for the selected product."):translateLabel("Estimated recorded waste cost at effective unit rates.");
   $("trend-note").textContent+=translateLabel(" Gaps mean no submissions")+(selected==="shortage"?translateLabel(" or known responses"):selected==="quantity"?"":translateLabel(" or incomplete pricing"))+translateLabel(". Partial weeks/months are marked in the table.")+(compare?translateLabel(" Compare averages rather than totals when periods run different numbers of times. Guest counts are needed to compare efficiency fairly."):"");
   if(!rows.length)return;

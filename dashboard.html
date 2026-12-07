@@ -18,8 +18,8 @@
   <link rel="stylesheet" href="./css/components.css?v=34">
   <link rel="stylesheet" href="./css/pages.css">
   <link rel="stylesheet" href="./css/pwa.css?v=1">
-  <link rel="stylesheet" href="./css/dashboard.css?v=27">
-  <script type="module" src="./js/pages/dashboard.js?v=34"></script>
+  <link rel="stylesheet" href="./css/dashboard.css?v=28">
+  <script type="module" src="./js/pages/dashboard.js?v=35"></script>
 </head>
 <body data-page="dashboard">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -119,7 +119,7 @@
           <div id="trend-highlight" class="trend-highlight"><div><strong id="trend-latest">—</strong><p id="trend-latest-caption" class="muted"></p></div><p id="trend-change" class="muted"></p></div>
           <div id="trend-comparison" class="trend-comparison" hidden></div>
           <div id="trend-legend" class="trend-legend" hidden></div>
-          <div id="trend-chart" class="trend-chart"></div><p id="trend-point-detail" class="trend-point-detail" aria-live="polite"></p>
+          <div class="trend-chart-shell"><div id="trend-chart" class="trend-chart"></div><div id="trend-tooltip" class="trend-tooltip" hidden aria-hidden="true"></div></div><p id="trend-point-detail" class="trend-point-detail" aria-live="polite"></p>
           <p id="trend-note" class="muted"></p>
           <details class="analysis-more"><summary>Trend comparison table</summary><div id="trend-table" class="table-wrap trend-table"></div></details>
         </div>

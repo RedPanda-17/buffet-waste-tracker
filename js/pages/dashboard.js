@@ -10,9 +10,9 @@ import {renderToday,renderOverview,renderDetailedAnalysis} from "../components/d
 import {loadCostRates} from "../services/cost-service.js";
 import {summarizeCost,previousRange} from "../utils/cost-analysis.js";
 import {renderCostOverview,renderDetailedCost} from "../components/cost-view.js?v=30";
-import {selectedPeriodIds,filterDetailLogs,periodSeries} from "../utils/trend-analysis.js?v=13";
+import {selectedPeriodIds,filterDetailLogs,periodSeries} from "../utils/trend-analysis.js?v=14";
 import {mountDashboardTabs,mountCurrentOperations} from "../components/dashboard-tabs.js?v=29";
-import {mountTrend} from "../components/trend-view.js?v=30";
+import {mountTrend} from "../components/trend-view.js?v=31";
 import {canViewLocation} from "../utils/access.js?v=18";
 import {mountExternalMetrics} from "../components/external-metrics.js?v=30";
 localizeStatic();
