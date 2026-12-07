@@ -15,7 +15,7 @@ import {mountDashboardTabs,mountCurrentOperations} from "../components/dashboard
 import {mountTrend} from "../components/trend-view.js?v=31";
 import {canViewLocation} from "../utils/access.js?v=18";
 import {mountExternalMetrics} from "../components/external-metrics.js?v=31";
-import {mountPerformanceReport} from "../components/performance-report.js?v=1";
+import {mountPerformanceReport} from "../components/performance-report.js?v=2";
 localizeStatic();
 const $=id=>document.getElementById(id);
 let trend,external,report;
@@ -57,7 +57,7 @@ async function refresh(){
   const cost=summarizeCost(applied.logs,costRates);
   renderCostOverview($,cost,rates.status==="fulfilled"&&prior.status==="fulfilled"?summarizeCost(prior.value,costRates):null,prev);
   renderDetails();
-  if(JSON.stringify(filters())===JSON.stringify(f)){external.setScope(rates.status==="fulfilled"?cost:null,$("dash-scope").textContent);report.setScope({logs:applied.logs,rates:costRates,filters:f,scope:$("dash-scope").textContent,costAvailable:rates.status==="fulfilled"});}
+  if(JSON.stringify(filters())===JSON.stringify(f)){external.setScope(rates.status==="fulfilled"?cost:null,$("dash-scope").textContent);report.setScope({logs:applied.logs,rates:costRates,filters:f,scope:$("dash-scope").textContent,costAvailable:rates.status==="fulfilled",prior:rates.status==="fulfilled"&&prior.status==="fulfilled"?summarizeCost(prior.value,costRates):null,priorRange:prev});}
   $("analysis-content").hidden=false;
  }else errors.push(history.reason.message);
  status(errors.length?t("Some dashboard data could not load: ")+errors.join("; "):"",errors.length>0);

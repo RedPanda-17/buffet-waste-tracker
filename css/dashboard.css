@@ -222,20 +222,50 @@
 }
 @media(max-width:390px){.trend-controls-inline .trend-controls {grid-template-columns:minmax(0,1fr);}}
 
-/* Print only the generated report, independent of collapsed dashboard panels. */
+/* Print-only, operator-facing two-page report. SVG bars remain legible without backgrounds. */
 .print-report {display:none;}
 #report-status textarea {display:block;width:100%;box-sizing:border-box;}
 @media print {
- @page {margin:14mm;}
- body.printing-report {background:white!important;color:#111!important;display:block!important;}
+ @page {size:letter portrait;margin:11mm 13mm;}
+ body.printing-report {background:#fff!important;color:#17251e!important;display:block!important;margin:0!important;padding:0!important;}
  body.printing-report > :not(#print-report) {display:none!important;}
- body.printing-report #print-report {display:block!important;margin:0;padding:0;font:11pt/1.4 Arial,sans-serif;color:#111;}
- #print-report h1 {font-size:20pt;margin:0 0 4mm;color:#245b46;}
- #print-report h2 {font-size:13pt;color:#245b46;margin:4mm 0 2mm;break-after:avoid;}
- #print-report p {margin:2mm 0;font-size:10pt;}
- #print-report table {width:100%;border-collapse:collapse;font-size:10pt;}
- #print-report th,#print-report td {text-align:left;padding:2mm;border-bottom:1px solid #ddd;}
- #print-report th {background:#eee;font-weight:700;}
- #print-report tr {break-inside:avoid;}
- #print-report thead {display:table-header-group;}
+ body.printing-report #print-report {display:block!important;margin:0;padding:0;font:9pt/1.28 Arial,sans-serif;color:#17251e;print-color-adjust:exact;-webkit-print-color-adjust:exact;}
+ #print-report * {box-sizing:border-box;}
+ #print-report .coach-page {display:block;margin:0;padding:0;break-after:page;}
+ #print-report .coach-page:last-child {break-after:auto;}
+ #print-report .coach-header {display:block;position:static;background:none;border:0;border-bottom:2px solid #307558;padding:0 0 3mm;margin:0 0 3mm;}
+ #print-report .coach-kicker {color:#307558;font-size:8pt;font-weight:bold;letter-spacing:.6pt;}
+ #print-report h1 {font-size:22pt;line-height:1.1;margin:1mm 0;color:#184b36;}
+ #print-report .coach-scope {font-size:9pt;color:#3d5147;margin:0;overflow-wrap:anywhere;}
+ #print-report h2 {font-size:11pt;line-height:1.15;color:#184b36;margin:0 0 1.4mm;break-after:avoid;}
+ #print-report .coach-kpis,#print-report .coach-financial {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2mm;}
+ #print-report .coach-kpi {border:1px solid #c7d8ce;border-radius:2mm;background:#f0f5f1;padding:2.2mm;min-width:0;display:flex;flex-direction:column;gap:.8mm;}
+ #print-report .coach-kpi span {font-size:8pt;color:#354e40;line-height:1.15;}
+ #print-report .coach-kpi strong {font-size:15pt;line-height:1.12;color:#184b36;overflow-wrap:anywhere;}
+ #print-report .coach-kpi small {font-size:7.5pt;line-height:1.2;color:#52635a;}
+ #print-report .coach-compare {border:1px solid #c7d8ce;border-radius:2mm;padding:2mm;margin:3mm 0;break-inside:avoid;}
+ #print-report .coach-compare-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2mm;}
+ #print-report .coach-compare-grid .coach-kpi {border:0;background:none;padding:1mm 0;}
+ #print-report .coach-compare-grid .coach-kpi strong {font-size:13pt;}
+ #print-report .coach-section {margin:3mm 0 0;padding:0;break-inside:avoid;}
+ #print-report table.coach-table {width:100%;border-collapse:collapse;table-layout:auto;font-size:8.7pt;margin:0;}
+ #print-report .coach-table th,#print-report .coach-table td {padding:1.25mm 1.7mm;text-align:right;border-bottom:1px solid #d6dfda;vertical-align:middle;white-space:normal;}
+ #print-report .coach-table th:first-child,#print-report .coach-table td:first-child {text-align:left;}
+ #print-report .coach-table th {background:#e7f0ea;color:#234d36;font-weight:bold;}
+ #print-report .coach-table tr {break-inside:avoid;}
+ #print-report .coach-barcell {min-width:24mm;}
+ #print-report .coach-barlabel {display:flex;justify-content:space-between;gap:1mm;font-size:8pt;}
+ #print-report .coach-barcell svg {display:block;width:100%;height:2.2mm;margin-top:.5mm;}
+ #print-report .coach-note {font-size:7.6pt;line-height:1.25;margin:1.3mm 0 0;color:#4f6356;}
+ #print-report .coach-trend {display:grid;grid-template-columns:repeat(auto-fit,minmax(21mm,1fr));gap:1.5mm;}
+ #print-report .coach-trenditem {padding:1.4mm;border:1px solid #d2dfd5;border-radius:1.5mm;display:flex;flex-direction:column;gap:.8mm;min-width:0;font-size:8pt;}
+ #print-report .coach-trenditem>small {font-size:7pt;color:#52635a;}
+ #print-report .coach-trenditem .coach-barcell {min-width:0;}
+ #print-report .coach-financial .coach-kpi strong {font-size:12pt;}
+ #print-report .coach-action {border-left:3px solid #307558;padding-left:2mm;}
+ #print-report .coach-action ul {margin:0;padding-left:4mm;font-size:8.8pt;}
+ #print-report .coach-action li {margin:.8mm 0;}
+ #print-report .coach-action-table td {height:9mm;}
+ #print-report .coach-action-table th:first-child {width:56%;}
+ #print-report .coach-footer {display:block;position:static;color:#52635a;font-size:7pt;border-top:1px solid #d6dfda;background:none;margin:3mm 0 0;padding:1.5mm 0 0;text-align:right;}
 }
