@@ -1,6 +1,6 @@
 import { getClient } from "../core/supabase-client.js";
 import { signIn,getVerifiedContext } from "../core/auth.js";
-import { renderNavigation } from "../components/navigation.js?v=18";
+import { renderNavigation } from "../components/navigation.js?v=28";
 
 import {landingPage} from "../utils/access.js?v=18";
 async function goHome(client){const ctx=await getVerifiedContext(client);if(!ctx)throw new Error("Unable to verify sign-in.");location.replace("./"+landingPage(ctx.access)+".html");}

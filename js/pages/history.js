@@ -1,5 +1,5 @@
 import {formatDate} from "../utils/date-display.js";
-import { initializePage } from "../core/app.js?v=18";
+import { initializePage } from "../core/app.js?v=28";
 import { getClient } from "../core/supabase-client.js";
 import { getVerifiedContext } from "../core/auth.js";
 import { loadRecordingCatalog } from "../services/waste-service.js?v=10";

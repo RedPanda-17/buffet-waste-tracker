@@ -26,3 +26,34 @@ fieldset { border: 0; padding: 0; margin: 1.25rem 0 .5rem; min-width: 0; }
 #login-form .button { width: 100%; }
 .account-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
 #auth-gate .button { margin-right: .5rem; }
+
+/* Keep navigation to one row on small screens. The native dialog provides
+   modal focus management, Escape dismissal and an inert background. */
+.nav-inner.compact-nav {flex-wrap:nowrap;align-items:center;gap:.75rem;min-width:0;}
+.compact-nav .brand {min-width:0;overflow-wrap:anywhere;}
+.nav-menu-toggle {display:none;}
+.nav-menu-icon {display:grid;gap:4px;width:20px;}
+.nav-menu-icon span {height:2px;width:100%;background:currentColor;border-radius:2px;}
+.nav-drawer {position:fixed;inset:0 auto 0 0;margin:0;width:min(86vw,320px);max-width:100%;height:100%;height:100dvh;max-height:100%;border:0;border-right:1px solid var(--border);padding:0;background:var(--surface);color:var(--ink);box-shadow:0 0 30px rgb(0 0 0 / 14%);overflow:auto;}
+.nav-drawer::backdrop {background:rgb(20 35 28 / 42%);}
+.nav-drawer-heading {display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:1rem;border-bottom:1px solid var(--border);}
+.nav-drawer-heading strong {font-size:1rem;line-height:1.3;}
+.nav-close {width:44px;min-width:44px;padding:0;font-size:1.5rem;}
+.nav-drawer-body {display:grid;gap:1rem;padding:1rem;}
+.drawer-links {display:grid;gap:.3rem;}
+.drawer-links a {display:flex;align-items:center;min-height:44px;padding:.65rem .8rem;border-radius:8px;text-decoration:none;color:var(--ink);font-weight:600;}
+.drawer-links a[aria-current="page"] {background:var(--accent);color:var(--primary-dark);}
+.drawer-account {display:grid;border-top:1px solid var(--border);padding-top:1rem;gap:.6rem;}
+.drawer-account .button {width:100%;}
+@media(max-width:1100px){
+  .app-header {padding:.45rem 1rem;}
+  .nav-inner.compact-nav {justify-content:flex-start;gap:.65rem;}
+  .compact-nav .brand {font-size:clamp(.92rem,3.8vw,1.05rem);line-height:1.25;}
+  .compact-nav .desktop-nav,.compact-nav .desktop-account {display:none;}
+  .compact-nav .nav-menu-toggle {display:inline-flex;min-width:44px;width:44px;height:44px;padding:0;flex:none;}
+  .compact-nav.recorder-nav {justify-content:space-between;}
+  .recorder-account {flex:none;}
+  .recorder-account .preview-label {display:none;}
+  .recorder-account .button {font-size:.88rem;padding:.4rem .7rem;white-space:nowrap;}
+}
+@media(min-width:1101px){.nav-inner.compact-nav .nav-links {flex-wrap:nowrap;}.nav-inner.compact-nav .account-controls {flex-wrap:nowrap;}}

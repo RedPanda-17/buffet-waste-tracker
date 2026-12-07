@@ -1,4 +1,4 @@
-import {initializePage} from "../core/app.js?v=18";
+import {initializePage} from "../core/app.js?v=28";
 import {getClient} from "../core/supabase-client.js";
 import {loadHistoryLocations,loadHistory} from "../services/history-service.js?v=17";
 import {loadToday} from "../services/dashboard-service.js?v=17";

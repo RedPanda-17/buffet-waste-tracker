@@ -1,4 +1,4 @@
-import { renderNavigation } from "../components/navigation.js?v=18";
+import { renderNavigation } from "../components/navigation.js?v=28";
 import { getClient } from "./supabase-client.js";
 import { getVerifiedContext, signOut } from "./auth.js";
 import { canOpenPage,landingPage } from "../utils/access.js?v=18";
