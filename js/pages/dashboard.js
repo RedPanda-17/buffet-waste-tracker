@@ -1,19 +1,21 @@
-import {initializePage} from "../core/app.js?v=28";
+import {t,localizeStatic} from "../i18n/locale.js?v=29";
+import {initializePage} from "../core/app.js?v=29";
 import {getClient} from "../core/supabase-client.js";
 import {loadHistoryLocations,loadHistory} from "../services/history-service.js?v=17";
 import {loadToday} from "../services/dashboard-service.js?v=17";
 import {localBusinessDate} from "../utils/recording.js";
 import {mountDatePresets} from "../components/date-presets.js?v=2";
 import {summarizeWaste} from "../utils/dashboard.js?v=4";
-import {renderToday,renderOverview,renderDetailedAnalysis} from "../components/dashboard-view.js?v=13";
+import {renderToday,renderOverview,renderDetailedAnalysis} from "../components/dashboard-view.js?v=29";
 import {loadCostRates} from "../services/cost-service.js";
 import {summarizeCost,previousRange} from "../utils/cost-analysis.js";
-import {renderCostOverview,renderDetailedCost} from "../components/cost-view.js?v=27";
+import {renderCostOverview,renderDetailedCost} from "../components/cost-view.js?v=29";
 import {selectedPeriodIds,filterDetailLogs,periodSeries} from "../utils/trend-analysis.js?v=13";
-import {mountDashboardTabs,mountCurrentOperations} from "../components/dashboard-tabs.js";
-import {mountTrend} from "../components/trend-view.js?v=13";
+import {mountDashboardTabs,mountCurrentOperations} from "../components/dashboard-tabs.js?v=29";
+import {mountTrend} from "../components/trend-view.js?v=29";
 import {canViewLocation} from "../utils/access.js?v=18";
-import {mountExternalMetrics} from "../components/external-metrics.js?v=26";
+import {mountExternalMetrics} from "../components/external-metrics.js?v=29";
+localizeStatic();
 const $=id=>document.getElementById(id);
 const trend=mountTrend($);
 const external=mountExternalMetrics($);
@@ -27,7 +29,7 @@ function renderDetails(){
  if(!applied)return;
  const mode=$("detail-period").value,periodIds=selectedPeriodIds(mode),logs=filterDetailLogs(applied.logs,mode);
  const labels=periodSeries.filter(p=>periodIds.includes(p.id)).map(p=>p.label);
- $("detail-scope-note").textContent=(periodIds.length===3?"All periods":labels.join(" + "))+" · "+logs.length+" submitted period"+(logs.length===1?"":"s");
+ $("detail-scope-note").textContent=(periodIds.length===3?t("All periods"):labels.join(" + "))+" · "+logs.length+" submitted period"+(logs.length===1?"":"s");
  renderDetailedAnalysis($,summarizeWaste(logs),logs,periodIds);
  renderDetailedCost($,summarizeCost(logs,applied.rates),periodIds);
  trend.update(applied.logs,applied.rates,applied.filters);
@@ -37,10 +39,10 @@ async function refresh(){
  const serial=++version,f=filters();
  external.setScope(null,"");
  refreshController?.abort();refreshController=new AbortController();const signal=refreshController.signal;
- $("analysis-content").hidden=true;applied=null;$("today-summary").replaceChildren();$("today-warning").hidden=true;$("today-locations").textContent="Loading current schedules…";
- status("Loading dashboard…");
- if(!f.from||!f.to||f.from>f.to){status("Choose a valid date range.",true);$("today-locations").textContent="Apply a valid date range to refresh.";return;}
- if((new Date(f.to+"T12:00:00Z")-new Date(f.from+"T12:00:00Z"))/86400000>=366){status("Select at most 366 days for dashboard analysis.",true);$("today-locations").textContent="Apply a shorter date range to refresh.";return;}
+ $("analysis-content").hidden=true;applied=null;$("today-summary").replaceChildren();$("today-warning").hidden=true;$("today-locations").textContent=t("Loading current schedules…");
+ status(t("Loading dashboard…"));
+ if(!f.from||!f.to||f.from>f.to){status(t("Choose a valid date range."),true);$("today-locations").textContent=t("Apply a valid date range to refresh.");return;}
+ if((new Date(f.to+"T12:00:00Z")-new Date(f.from+"T12:00:00Z"))/86400000>=366){status(t("Select at most 366 days for dashboard analysis."),true);$("today-locations").textContent=t("Apply a shorter date range to refresh.");return;}
  historyLink(f);
  const selected=locations.filter(l=>!f.location||l.id===f.location);
  const active=selected.filter(l=>l.active);
@@ -48,10 +50,10 @@ async function refresh(){
  const [today,history,rates,prior]=await Promise.allSettled([loadToday(client,active,new Date(),signal),loadHistory(client,f,{analysis:true,signal}),loadCostRates(client),loadHistory(client,{...f,...prev},{analysis:"prior",signal})]);
  if(serial!==version)return;
  let errors=[];
- if(today.status==="fulfilled")renderToday($("today-summary"),$("today-locations"),today.value);else{$("today-locations").textContent="Current schedule could not be loaded.";errors.push(today.reason.message);}
+ if(today.status==="fulfilled")renderToday($("today-summary"),$("today-locations"),today.value);else{$("today-locations").textContent=t("Current schedule could not be loaded.");errors.push(today.reason.message);}
  if(history.status==="fulfilled"){
   const costRates=rates.status==="fulfilled"?rates.value:[];
-  if(rates.status!=="fulfilled")errors.push("Product costs could not be loaded.");
+  if(rates.status!=="fulfilled")errors.push(t("Product costs could not be loaded."));
   applied={logs:history.value,rates:costRates,filters:f};
   renderOverview($,summarizeWaste(applied.logs),f,f.location?selected[0]?.name:null);
   const cost=summarizeCost(applied.logs,costRates);
@@ -67,7 +69,7 @@ async function start(){
  const ctx=await initializePage("dashboard");if(!ctx?.access.allowed)return;
  try{
   client=await getClient();locations=(await loadHistoryLocations(client)).filter(l=>canViewLocation(ctx.access,l.id));
-  for(const l of locations)$("dash-location").add(new Option(l.name+(l.active?"":" (inactive)"),l.id));
+  for(const l of locations)$("dash-location").add(new Option(l.name+(l.active?"":t(" (inactive)")),l.id));
   const active=locations.filter(l=>l.active);if(active.length===1)$("dash-location").value=active[0].id;
   const getToday=()=>localBusinessDate(locations.find(l=>l.id===$("dash-location").value)?.timezone||Intl.DateTimeFormat().resolvedOptions().timeZone);
   dateSelector=mountDatePresets({container:$("date-presets"),from:$("dash-from"),to:$("dash-to"),getToday,onApply:()=>void refresh()});

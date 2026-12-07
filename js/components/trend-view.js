@@ -1,6 +1,7 @@
+import {t} from "../i18n/locale.js?v=29";
 import {buildTrendSeries,summarizeTrendSeries,trendOptions,automaticGrouping} from "../utils/trend-analysis.js?v=13";
 import {formatDate} from "../utils/date-display.js";
-const metricLabels={total:"Total waste cost",average:"Waste per buffet period",quantity:"Recorded quantity",shortage:"Shortage rate"};
+const metricLabels={total:t("Total waste cost"),average:t("Waste per buffet period"),quantity:t("Recorded quantity"),shortage:t("Shortage rate")};
 const money=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"});
 const number=new Intl.NumberFormat("en-US",{maximumFractionDigits:2});
 const ns="http://www.w3.org/2000/svg";
@@ -49,7 +50,7 @@ export function mountTrend($){
   const old=product.value;
   product.replaceChildren();
   if(metric.value==="quantity")product.add(new Option("All weighed products · lb","all_weight"));
-  else product.add(new Option("All products",""));
+  else product.add(new Option(t("All products"),""));
   if(metric.value!=="shortage")for(const p of trendOptions(logs,metric.value))product.add(new Option(p.label,p.value));
   product.disabled=metric.value==="shortage";
   if((previousMetric===metric.value||["average","total"].includes(previousMetric)&&["average","total"].includes(metric.value))&&[...product.options].some(o=>o.value===old))product.value=old;
@@ -65,7 +66,7 @@ export function mountTrend($){
   const series=buildTrendSeries(logs,rates,filters,{metric:selected,product:product.value,group:grouping},period.value);
   const priceWarning=$("trend-price-warning");
   const incomplete=series.some(s=>s.rows.some(r=>r.missing));
-  priceWarning.hidden=!incomplete;priceWarning.textContent=incomplete?"Some cost estimates are unavailable. Contact the administrator to review product pricing.":"";
+  priceWarning.hidden=!incomplete;priceWarning.textContent=incomplete?t("Some cost estimates are unavailable. Contact the administrator to review product pricing."):"";
   const rows=series[0]?.rows||[],compare=series.length>1,tooMany=series.some(s=>s.tooMany);
   plot.replaceChildren();plot.removeAttribute("tabindex");plot.onkeydown=null;tableWrap.replaceChildren();detail.textContent="";
   const comparison=$("trend-comparison"),legend=$("trend-legend");
@@ -79,26 +80,26 @@ export function mountTrend($){
     const delta=latest.value-prior.value;
     $("trend-change").textContent=selected==="shortage"?(delta>=0?"+":"")+number.format(delta)+" percentage points vs previous bucket":prior.value!==0?(delta>=0?"+":"")+number.format(delta/prior.value*100)+"% vs previous bucket":"Previous bucket was zero";
   }}
-  if(tooMany){comparison.hidden=true;legend.hidden=true;plot.append(node("p","Choose weekly or monthly grouping, or a shorter date range.","notice"));$("trend-note").textContent="Up to 400 calendar buckets can be displayed at once.";return;}
+  if(tooMany){comparison.hidden=true;legend.hidden=true;plot.append(node("p",t("Choose weekly or monthly grouping, or a shorter date range."),"notice"));$("trend-note").textContent=t("Up to 400 calendar buckets can be displayed at once.");return;}
   if(compare){
    for(const s of series){
     const total=summarizeTrendSeries(s,selected);
     const card=node("div",undefined,"trend-period-card trend-series-"+s.id);card.append(node("span",s.label,"trend-period-label"),node("strong",format(total.value)),node("span",total.logs+" submitted"+(selected==="shortage"?" · "+total.known+" known":""),"muted"));
-    if(total.missing)card.append(node("span","Cost unavailable","muted"));
+    if(total.missing)card.append(node("span",t("Cost unavailable"),"muted"));
     if(!total.logs)card.append(node("span","No records","muted"));
     comparison.append(card);
     const key=node("span",undefined,"trend-legend-item trend-series-"+s.id);key.append(node("i",undefined,"trend-swatch"),node("span",s.label));legend.append(key);
    }
   }
   chart(plot,series,format,grouping,selected,detail);
-  $("trend-note").textContent=selected==="shortage"?"Shortage rate uses known responses within each buffet period, not a specific product.":selected==="quantity"?"Quantities are kept compatible: weights in pounds, counts by product and count label.":selected==="average"?"Average per submitted period, including zero waste and periods with no waste for the selected product.":"Estimated recorded waste cost at effective unit rates.";
+  $("trend-note").textContent=selected==="shortage"?t("Shortage rate uses known responses within each buffet period, not a specific product."):selected==="quantity"?t("Quantities are kept compatible: weights in pounds, counts by product and count label."):selected==="average"?t("Average per submitted period, including zero waste and periods with no waste for the selected product."):t("Estimated recorded waste cost at effective unit rates.");
   $("trend-note").textContent+=" Gaps mean no submissions"+(selected==="shortage"?" or known responses":selected==="quantity"?"":" or incomplete pricing")+". Partial weeks/months are marked in the table."+(compare?" Compare averages rather than totals when periods run different numbers of times. Guest counts are needed to compare efficiency fairly.":"");
   if(!rows.length)return;
   const t=node("table"),head=t.createTHead().insertRow();
-  const headers=compare?["Date range",...series.map(s=>s.label+" · "+metricLabels[selected])]:["Date range",metricLabels[selected],"Submitted"+(selected==="shortage"?" / known":""),"Status"];
+  const headers=compare?["Date range",...series.map(s=>s.label+" · "+metricLabels[selected])]:["Date range",metricLabels[selected],t("Submitted")+(selected==="shortage"?" / known":""),t("Status")];
   for(const label of headers){const th=node("th",label);th.scope="col";head.append(th);}
   const body=t.createTBody();
-  for(let i=0;i<rows.length;i++){const r=rows[i],tr=body.insertRow();const status=!r.logs?"No submissions":selected==="shortage"&&!r.known?"No known responses":r.missing?"Cost unavailable":r.partial?"Partial bucket":"Recorded";
+  for(let i=0;i<rows.length;i++){const r=rows[i],tr=body.insertRow();const status=!r.logs?t("No submissions"):selected==="shortage"&&!r.known?t("No known responses"):r.missing?t("Cost unavailable"):r.partial?t("Partial bucket"):t("Recorded");
    if(compare){
     tr.insertCell().textContent=rangeLabel(r)+(r.partial?" · partial":"");
     for(const s of series){const item=s.rows[i],cell=tr.insertCell();cell.append(node("strong",format(item.value)),node("div",item.logs+" logs"+(selected==="shortage"?" / "+item.known+" known":"")+(item.missing?" · Cost unavailable":""),"muted"));}

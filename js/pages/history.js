@@ -1,5 +1,6 @@
+import {t,localizeStatic} from "../i18n/locale.js?v=29";
 import {formatDate} from "../utils/date-display.js";
-import { initializePage } from "../core/app.js?v=28";
+import { initializePage } from "../core/app.js?v=29";
 import { getClient } from "../core/supabase-client.js";
 import { getVerifiedContext } from "../core/auth.js";
 import { loadRecordingCatalog } from "../services/waste-service.js?v=10";
@@ -10,8 +11,9 @@ import { periodCsv,itemCsv,downloadCsv } from "../utils/csv-export.js?v=17";
 import { renderLogDetail } from "../components/history-detail.js?v=17";
 import { buildCorrectionEditor } from "../components/correction-editor.js?v=17";
 
-import {mountFactorEditor} from "../components/factor-editor.js";
+import {mountFactorEditor} from "../components/factor-editor.js?v=29";
 import {canViewLocation} from "../utils/access.js?v=18";
+localizeStatic();
 const $=id=>document.getElementById(id);
 let client,context,factorEditor,logs=[],detail=null,editor=null,catalog=null,busy=false,detailVersion=0,filterVersion=0;
 const status=$("history-status"),detailPanel=$("history-detail"),editorPanel=$("history-editor"),filterFields=$("history-filter-fields");
@@ -22,21 +24,21 @@ function renderList(){
   const container=$("history-list");container.replaceChildren();
   $("history-count").textContent=logs.length+" submission"+(logs.length===1?"":"s");
   $("export-logs").disabled=!logs.length;$("export-items").disabled=!logs.length;
-  if(!logs.length){const p=document.createElement("p");p.className="empty";p.textContent="No submissions match these filters.";container.append(p);return;}
+  if(!logs.length){const p=document.createElement("p");p.className="empty";p.textContent=t("No submissions match these filters.");container.append(p);return;}
   const wrap=document.createElement("div");wrap.className="table-wrap";
   const table=document.createElement("table"),head=table.createTHead().insertRow();
-  for(const label of ["Business date","Location","Period","Item lines","Status","Submitted (local)","Action"]){const th=document.createElement("th");th.scope="col";th.textContent=label;head.append(th);}
+  for(const label of [t("Business date"),t("Location"),t("Period"),t("Item lines"),t("Status"),t("Submitted (local)"),t("Action")]){const th=document.createElement("th");th.scope="col";th.textContent=label;head.append(th);}
   const body=table.createTBody();
   for(const log of logs){
     const tr=body.insertRow();
-    for(const v of [formatDate(log.business_date),log.location_name_snapshot,periodLabels[log.period],log.waste_entries.length,(log.zero_waste?"Zero waste":"Submitted")+(log.correction_history.length?" · Corrected":""),formatSubmitted(log.submitted_at,log.timezone_snapshot)])tr.insertCell().textContent=String(v);
-    const b=document.createElement("button");b.type="button";b.className="button";b.textContent="View";b.addEventListener("click",()=>{if(!busy)void openDetail(log.id);});tr.insertCell().append(b);
+    for(const v of [formatDate(log.business_date),log.location_name_snapshot,t(periodLabels[log.period]),log.waste_entries.length,(log.zero_waste?t("Zero waste"):t("Submitted"))+(log.correction_history.length?" · Corrected":""),formatSubmitted(log.submitted_at,log.timezone_snapshot)])tr.insertCell().textContent=String(v);
+    const b=document.createElement("button");b.type="button";b.className="button";b.textContent=t("View");b.addEventListener("click",()=>{if(!busy)void openDetail(log.id);});tr.insertCell().append(b);
   }
   wrap.append(table);container.append(wrap);
 }
 async function refresh(){
   const serial=++filterVersion;const f=filters();
-  $("export-logs").disabled=true;$("export-items").disabled=true;logs=[];renderList();msg("Loading submissions…");
+  $("export-logs").disabled=true;$("export-items").disabled=true;logs=[];renderList();msg(t("Loading submissions…"));
   if(f.from&&f.to&&f.from>f.to){msg("From date must not be after To date.",true);return;}
   try{const data=await loadHistory(client,f);if(serial!==filterVersion)return;logs=data;renderList();msg("Showing saved submissions. Zero waste and missing submissions are not the same.");}
   catch(error){if(serial===filterVersion)msg("Unable to load history: "+error.message,true);}
@@ -45,7 +47,7 @@ function closeEditor(){editorPanel.hidden=true;editor=null;$("correct-rows").rep
 function closeDetail(){if(busy)return;++detailVersion;closeEditor();detailPanel.hidden=true;detailPanel.replaceChildren();detail=null;}
 async function openDetail(id){
   if(busy)return;
-  const serial=++detailVersion;closeEditor();detail=null;detailPanel.hidden=false;detailPanel.textContent="Loading submission…";
+  const serial=++detailVersion;closeEditor();detail=null;detailPanel.hidden=false;detailPanel.textContent=t("Loading submission…");
   try{
     const log=await loadLogDetail(client,id);if(serial!==detailVersion)return;
     detail=log;renderLogDetail(detailPanel,log,{allowCorrection:canCorrect(context.access,log),onCorrect:()=>void openEditor(),onClose:closeDetail});
@@ -76,13 +78,13 @@ $("correct-cancel").addEventListener("click",()=>{if(!busy)closeEditor();});
 $("correction-form").addEventListener("submit",async event=>{
   event.preventDefault();if(busy||!editor||!detail)return;
   let entries;
-  try{entries=$("correct-zero").checked?[]:editor.read();if(editor.full&&!entries.some(e=>e.quantity>0))throw new Error("At least one product must have recorded waste. Contact the study administrator if there truly was none.");if(!$("correct-zero").checked&&!entries.length)throw new Error("Add an item or select zero waste.");if(!$("correct-notes").value.trim()||!$("correct-reason").value.trim())throw new Error("Enter observations and a correction reason.");}
+  try{entries=$("correct-zero").checked?[]:editor.read();if(editor.full&&!entries.some(e=>e.quantity>0))throw new Error("At least one product must have recorded waste. Contact the study administrator if there truly was none.");if(!$("correct-zero").checked&&!entries.length)throw new Error(t("Add an item or select zero waste."));if(!$("correct-notes").value.trim()||!$("correct-reason").value.trim())throw new Error(t("Enter observations and a correction reason."));}
   catch(error){editMsg(error.message,true);return;}
   const id=detail.id;const payload={p_log_id:id,p_expected_revision:detail.correction_history.length,p_traffic:$("correct-traffic").value,p_shortage:$("correct-shortage").value,p_notes:$("correct-notes").value.trim(),p_zero_waste:$("correct-zero").checked,p_entries:entries,p_reason:$("correct-reason").value.trim(),p_factor_ids:factorEditor.read()};
-  busy=true;$("correction-fields").disabled=true;$("correct-save").disabled=true;$("correct-cancel").disabled=true;editMsg("Saving correction…");
+  busy=true;$("correction-fields").disabled=true;$("correct-save").disabled=true;$("correct-cancel").disabled=true;editMsg(t("Saving correction…"));
   let saved=false;
   try{await correctWasteLog(client,payload);saved=true;closeEditor();}
-  catch(error){editMsg("Could not save: "+error.message,true);}
+  catch(error){editMsg(t("Could not save: ")+error.message,true);}
   finally{busy=false;$("correction-fields").disabled=false;$("correct-save").disabled=false;$("correct-cancel").disabled=false;}
   if(saved){await refresh();await openDetail(id);msg("Correction saved. The original and revised values are in the audit history.");}
 });
@@ -94,7 +96,7 @@ async function start(){
   context=await initializePage("history");if(!context?.access.allowed)return;
   try{
     client=await getClient();const locations=(await loadHistoryLocations(client)).filter(l=>canViewLocation(context.access,l.id));
-    for(const l of locations)$("history-location").add(new Option(l.name+(l.active?"":" (inactive)"),l.id));
+    for(const l of locations)$("history-location").add(new Option(l.name+(l.active?"":t(" (inactive)")),l.id));
     const params=new URLSearchParams(location.search),linked=params.get("log");
     if(linked&&/^[0-9a-f-]{36}$/i.test(linked)){
       const log=await loadLogDetail(client,linked);$("history-location").value=log.location_id;$("history-from").value=log.business_date;$("history-to").value=log.business_date;

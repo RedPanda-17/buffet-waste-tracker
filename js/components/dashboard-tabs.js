@@ -1,3 +1,4 @@
+import {t} from "../i18n/locale.js?v=29";
 // Accessible single-select analysis tabs. Filter refreshes do not reset the selection.
 export function mountDashboardTabs(container){
  const tabs=[...container.querySelectorAll('[role="tab"]')];
@@ -18,6 +19,6 @@ export function mountDashboardTabs(container){
 export function mountCurrentOperations(toggle,details){
  toggle.addEventListener("click",()=>{
   const open=toggle.getAttribute("aria-expanded")!=="true";
-  toggle.setAttribute("aria-expanded",String(open));details.hidden=!open;toggle.textContent=open?"Hide details":"Show details";
+  toggle.setAttribute("aria-expanded",String(open));details.hidden=!open;toggle.textContent=open?t("Hide details"):t("Show details");
  });
 }

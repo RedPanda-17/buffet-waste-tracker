@@ -1,9 +1,11 @@
-import { initializePage } from "../core/app.js?v=28";
+import {t,localizeStatic} from "../i18n/locale.js?v=29";
+import { initializePage } from "../core/app.js?v=29";
 import { getClient } from "../core/supabase-client.js";
 import { loadConfiguration,saveConfiguration } from "../services/admin-service.js?v=6";
-import { sections } from "../components/admin-config.js?v=11";
+import { sections } from "../components/admin-config.js?v=29";
 import { buildEditor,editorValues } from "../components/admin-editor.js?v=11";
 
+localizeStatic();
 const byId=id=>document.getElementById(id);
 const nav=byId("settings-nav"),status=byId("admin-status"),list=byId("settings-list"),filter=byId("settings-filter"),editor=byId("settings-editor"),form=byId("settings-form"),add=byId("settings-add"),save=byId("editor-save"),cancel=byId("editor-cancel"),fields=byId("editor-fields");
 let client,data,selected="locations",locationFilter="",original=null,controls=null,busy=false;
@@ -28,27 +30,27 @@ function render(){
   }
   byId("settings-title").textContent=section.title;
   byId("settings-description").textContent=section.description;
-  add.disabled=false;add.textContent=section.appendOnly?"Add cost version":"Add new";
+  add.disabled=false;add.textContent=section.appendOnly?t("Add cost version"):t("Add new");
   filter.replaceChildren();
   if(section.locationFilter){
-    const label=document.createElement("label");label.textContent="Filter by location";
-    const select=document.createElement("select");select.add(new Option("All locations",""));
-    for(const loc of [...data.locations].sort((a,b)=>a.name.localeCompare(b.name)))select.add(new Option(loc.name+(loc.active?"":" (inactive)"),loc.id));
+    const label=document.createElement("label");label.textContent=t("Filter by location");
+    const select=document.createElement("select");select.add(new Option(t("All locations"),""));
+    for(const loc of [...data.locations].sort((a,b)=>a.name.localeCompare(b.name)))select.add(new Option(loc.name+(loc.active?"":t(" (inactive)")),loc.id));
     select.value=locationFilter;select.addEventListener("change",()=>{if(busy)return;closeEditor();locationFilter=select.value;render();});
     label.append(select);filter.append(label);
   }
   const rows=data[selected].filter(r=>!section.locationFilter||!locationFilter||r.location_id===locationFilter);
   rows.sort((a,b)=>selected==="product_costs"?((data.products.find(p=>p.id===a.product_id)?.name||"").localeCompare(data.products.find(p=>p.id===b.product_id)?.name||"")||b.effective_from.localeCompare(a.effective_from)):selected==="weekly_schedules"?(a.location_id.localeCompare(b.location_id)||a.iso_weekday-b.iso_weekday):selected==="schedule_exceptions"?a.business_date.localeCompare(b.business_date):(a.sort_order??0)-(b.sort_order??0)||(a.name??"").localeCompare(b.name??""));
   list.replaceChildren();
-  if(!rows.length){const p=document.createElement("p");p.className="empty";p.textContent="No records yet. Select Add new to get started.";list.append(p);return;}
+  if(!rows.length){const p=document.createElement("p");p.className="empty";p.textContent=t("No records yet. Select Add new to get started.");list.append(p);return;}
   const wrap=document.createElement("div");wrap.className="table-wrap";
   const table=document.createElement("table"),head=table.createTHead(),tr=head.insertRow();
-  for(const text of [...section.headers,...(section.appendOnly?[]:["Action"])]){const th=document.createElement("th");th.scope="col";th.textContent=text;tr.append(th);}
+  for(const text of [...section.headers,...(section.appendOnly?[]:[t("Action")])]){const th=document.createElement("th");th.scope="col";th.textContent=text;tr.append(th);}
   const body=table.createTBody();
   for(const row of rows){
     const tr=body.insertRow();
     for(const value of section.cells(row,data))tr.insertCell().textContent=String(value??"—");
-    if(!section.appendOnly)tr.insertCell().append(button("Edit",()=>showEditor(row)));
+    if(!section.appendOnly)tr.insertCell().append(button(t("Edit"),()=>showEditor(row)));
   }
   wrap.append(table);list.append(wrap);
 }
@@ -64,13 +66,13 @@ form.addEventListener("submit",async event=>{
     await saveConfiguration(client,selected,values,original);
     saved=true;
     closeEditor();
-    data=await loadConfiguration(client);render();message("Configuration saved.");
-  }catch(error){message(saved?"Saved, but the list could not refresh. Reload the page.":("Could not save: "+error.message),true);}
+    data=await loadConfiguration(client);render();message(t("Configuration saved."));
+  }catch(error){message(saved?"Saved, but the list could not refresh. Reload the page.":(t("Could not save: ")+error.message),true);}
   finally{busy=false;save.disabled=false;cancel.disabled=false;fields.disabled=false;add.disabled=!data;}
 });
 async function start(){
   const context=await initializePage("admin");if(!context?.access.isAdmin)return;
-  try{client=await getClient();data=await loadConfiguration(client);render();message("Configuration loaded. Select a section to manage its records.");}
+  try{client=await getClient();data=await loadConfiguration(client);render();message(t("Configuration loaded. Select a section to manage its records."));}
   catch(error){message("Unable to load configuration: "+error.message,true);}
 }
 void start();
