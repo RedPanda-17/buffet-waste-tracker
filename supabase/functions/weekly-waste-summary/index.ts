@@ -8,47 +8,82 @@ import {pdfBase64} from "./weekly-pdf.js";
 import {dateRangeForPreset} from "../../../js/utils/date-presets.js";
 import {weeklyText,localDate,validEmail,validLocation,constantEqual} from "./weekly.js";
 const env=(key:string)=>Deno.env.get(key)||"";
-const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
-async function rows(table:string,params:Record<string,string>,url:string,key:string){
+const cors={"Access-Control-Allow-Origin":"https://redpanda-17.github.io","Access-Control-Allow-Headers":"authorization, apikey, x-client-info, content-type, x-waste-report-mode","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"};
+const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json","Cache-Control":"no-store"}});
+async function rows(table:string,params:Record<string,string>,url:string,key:string,bearer=key){
  const all:Record<string,unknown>[]=[];
  for(let start=0;start<4000;start+=200){
   const endpoint=new URL(url+"/rest/v1/"+table);
   for(const [k,v] of Object.entries(params))endpoint.searchParams.set(k,v);
-  const response=await fetch(endpoint,{headers:{apikey:key,Authorization:"Bearer "+key,Range:start+"-"+(start+199)},signal:AbortSignal.timeout(15000)});
+  const response=await fetch(endpoint,{headers:{apikey:key,Authorization:"Bearer "+bearer,Range:start+"-"+(start+199)},signal:AbortSignal.timeout(15000)});
   if(!response.ok)throw Error("read_failed");
   const page=await response.json();if(!Array.isArray(page))throw Error("read_failed");
   all.push(...page);if(page.length<200)return all;
  }
  throw Error("result_limit");
 }
+function recipients(raw:unknown):string[]{
+ if(typeof raw!=="string"||!raw)return [];
+ const values=raw.split(",");
+ if(values.length>3||values.some(x=>!validEmail(x))||new Set(values.map(x=>x.toLowerCase())).size!==values.length)throw Error("invalid_recipient_configuration");
+ return values;
+}
+async function verifyAdmin(req:Request,url:string):Promise<boolean>{
+ const token=(req.headers.get("authorization")||"").match(/^Bearer (\S+)$/i)?.[1];
+ const anon=env("SUPABASE_ANON_KEY");
+ if(!token||!anon)return false;
+ try{
+  const response=await fetch(url+"/auth/v1/user",{headers:{apikey:anon,Authorization:"Bearer "+token},signal:AbortSignal.timeout(10000)});
+  if(!response.ok)return false;
+  const user=await response.json();
+  if(!validLocation(user.id))return false;
+  const admins=await rows("study_admins",{select:"user_id",user_id:"eq."+user.id},url,anon,token);
+  return admins.length===1&&admins[0].user_id===user.id;
+ }catch{return false;}
+}
+async function reserveTest(location:string,url:string,key:string){
+ const response=await fetch(url+"/rest/v1/rpc/reserve_weekly_report_test",{method:"POST",headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({p_location:location}),signal:AbortSignal.timeout(10000)});
+ if(!response.ok)throw Error("rate_limit_unavailable");
+ return (await response.json())===true;
+}
 Deno.serve(async(req:Request)=>{
+ if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
  if(req.method!=="POST")return json({error:"method_not_allowed"},405);
- const expected=env("WASTE_REPORT_CRON_TOKEN"),provided=req.headers.get("x-waste-report-token")||"";
- if(expected.length<32||!constantEqual(expected,provided)){
-  // Log only a classification, never credentials, lengths, request headers, or hashes.
-  console.warn("weekly_report_auth_rejected: "+(!expected?"secret_missing":expected.length<32?"secret_too_short":!provided?"header_missing":"token_mismatch"));
-  return json({error:"unauthorized"},401);
- }
- const url=env("SUPABASE_URL"),key=env("SUPABASE_SERVICE_ROLE_KEY"),apiKey=env("RESEND_API_KEY"),from=env("WASTE_REPORT_FROM");
- // Sender may be a bare address or the exact approved MarginRivet display name.
- const sender=from==="MarginRivet | Waste Tracker <waste@mail.marginrivet.com>"?"waste@mail.marginrivet.com":from;
- let map:Record<string,string>;
- try{map=JSON.parse(env("WASTE_REPORT_RECIPIENTS")||"{}");if(!map||typeof map!=="object"||Array.isArray(map))throw Error();}catch{return json({error:"invalid_recipient_configuration"},503);}
- const ids=Object.keys(map);
- if(!url||!key||!apiKey||!validEmail(sender)||!ids.length||ids.length>10||ids.some(id=>!validLocation(id)||!validEmail(map[id])))return json({error:"delivery_not_configured"},503);
  const mode=req.headers.get("x-waste-report-mode")||"";
- if(mode&&!["preview","test"].includes(mode))return json({error:"invalid_mode"},400);
- const preview=mode==="preview"||new URL(req.url).searchParams.get("preview")==="1";
- const test=mode==="test"&&!preview;
- // Manual sends outside Monday are limited to one demo store and an approved sender.
- if(test&&(ids.length!==1||!["onboarding@resend.dev","waste@mail.marginrivet.com"].includes(sender)))return json({error:"test_requires_single_demo_recipient_and_approved_sender"},403);
+ const adminTest=mode==="admin-test";
+ const url=env("SUPABASE_URL"),key=env("SUPABASE_SERVICE_ROLE_KEY"),apiKey=env("RESEND_API_KEY"),from=env("WASTE_REPORT_FROM");
+ let requestedLocation="";
+ if(adminTest){
+  if(!url||!await verifyAdmin(req,url))return json({error:"forbidden"},403);
+  try{const body=await req.json();if(!body||Object.keys(body).length!==1||!validLocation(body.location_id))throw Error();requestedLocation=body.location_id;}catch{return json({error:"invalid_location"},400);}
+ }else{
+  const expected=env("WASTE_REPORT_CRON_TOKEN"),provided=req.headers.get("x-waste-report-token")||"";
+  if(expected.length<32||!constantEqual(expected,provided)){
+   console.warn("weekly_report_auth_rejected: "+(!expected?"secret_missing":expected.length<32?"secret_too_short":!provided?"header_missing":"token_mismatch"));
+   return json({error:"unauthorized"},401);
+  }
+  if(mode&&!["preview","test"].includes(mode))return json({error:"invalid_mode"},400);
+ }
+ const sender=from==="MarginRivet | Waste Tracker <waste@mail.marginrivet.com>"?"waste@mail.marginrivet.com":from;
+ if(!url||!key||!apiKey||!validEmail(sender))return json({error:"delivery_not_configured"},503);
+ const preview=!adminTest&&(mode==="preview"||new URL(req.url).searchParams.get("preview")==="1");
+ const test=adminTest||mode==="test"&&!preview;
+ if(test&&!["onboarding@resend.dev","waste@mail.marginrivet.com"].includes(sender))return json({error:"test_requires_approved_sender"},403);
  const results:{location:string,status:string}[]=[];
  try{
-  const rates=await rows("product_costs",{select:"product_id,effective_from,unit,count_label,unit_cost",order:"id"},url,key);
-  // Only explicit allowlisted active locations, not all stores or user-supplied IDs.
+  // The database is the only recipient source. An unchecked or absent setting never sends.
+  const settings=await rows("weekly_report_settings",{select:"location_id,enabled,recipients",order:"location_id",...(adminTest?{location_id:"eq."+requestedLocation}:{enabled:"eq.true"})},url,key);
+  const map:Record<string,string[]>={};
+  for(const setting of settings){const id=String(setting.location_id);if(!validLocation(id))throw Error("invalid_location");map[id]=recipients(setting.recipients);if(!map[id].length)return json({error:"delivery_not_configured"},503);}
+  const ids=Object.keys(map);
+  if(test&&ids.length!==1)return json({error:"test_requires_single_demo_location_with_saved_recipient"},403);
+  if(ids.length>10)return json({error:"too_many_reporting_locations"},503);
+  if(!ids.length)return json({preview,test,results});
   const locations=await rows("locations",{select:"id,name,timezone",id:"in.("+ids.join(",")+")",active:"eq.true",order:"id"},url,key);
-  if(locations.length!==ids.length)return json({error:"recipient_location_mismatch"},503);
-  if(test&&!String(locations[0].name).startsWith("Demo - "))return json({error:"test_requires_demo_location"},403);
+  if(test&&(locations.length!==1||!String(locations[0].name).startsWith("Demo - ")))return json({error:"test_requires_active_demo_location"},403);
+  if(test&&!await reserveTest(String(locations[0].id),url,key))return json({error:"test_rate_limited"},429);
+  if(!locations.length)return json({preview,test,results});
+  const rates=await rows("product_costs",{select:"product_id,effective_from,unit,count_label,unit_cost",order:"id"},url,key);
   for(const loc of locations){
    const id=String(loc.id);
    try{
@@ -65,7 +100,7 @@ Deno.serve(async(req:Request)=>{
     const html=weeklyHtml(model),pdf=pdfBase64(model);
     if(preview){results.push({location:id,status:"preview_ready"});continue;}
     // Repeated runs on the same local Monday share a provider idempotency key.
-    const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+apiKey,"Content-Type":"application/json","Idempotency-Key":(test?(sender==="waste@mail.marginrivet.com"?"waste-test-marginrivet-v1-":"waste-test-pdf-v1-"):"waste-weekly-")+id+"-"+range.from},body:JSON.stringify({from,to:[map[id]],subject:(test?"TEST | ":"")+"Weekly waste summary | "+String(loc.name)+" | "+range.from+" to "+range.to,text:weeklyText(String(loc.name),range,report),html,attachments:[{filename:"weekly-waste-report-"+range.from+".pdf",content:pdf,content_type:"application/pdf"}]}),signal:AbortSignal.timeout(15000)});
+    const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+apiKey,"Content-Type":"application/json","Idempotency-Key":test?"waste-test-"+crypto.randomUUID():"waste-weekly-"+id+"-"+range.from},body:JSON.stringify({from,to:map[id],subject:(test?"TEST | ":"")+"Weekly waste summary | "+String(loc.name)+" | "+range.from+" to "+range.to,text:weeklyText(String(loc.name),range,report),html,attachments:[{filename:"weekly-waste-report-"+range.from+".pdf",content:pdf,content_type:"application/pdf"}]}),signal:AbortSignal.timeout(15000)});
     results.push({location:id,status:response.ok?"accepted":"provider_error"});
    }catch{results.push({location:id,status:"report_error"});}
   }
