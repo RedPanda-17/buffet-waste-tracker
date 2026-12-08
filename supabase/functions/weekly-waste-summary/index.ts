@@ -30,16 +30,18 @@ Deno.serve(async(req:Request)=>{
   return json({error:"unauthorized"},401);
  }
  const url=env("SUPABASE_URL"),key=env("SUPABASE_SERVICE_ROLE_KEY"),apiKey=env("RESEND_API_KEY"),from=env("WASTE_REPORT_FROM");
+ // Sender may be a bare address or the exact approved MarginRivet display name.
+ const sender=from==="MarginRivet | Waste Tracker <waste@mail.marginrivet.com>"?"waste@mail.marginrivet.com":from;
  let map:Record<string,string>;
  try{map=JSON.parse(env("WASTE_REPORT_RECIPIENTS")||"{}");if(!map||typeof map!=="object"||Array.isArray(map))throw Error();}catch{return json({error:"invalid_recipient_configuration"},503);}
  const ids=Object.keys(map);
- if(!url||!key||!apiKey||!validEmail(from)||!ids.length||ids.length>10||ids.some(id=>!validLocation(id)||!validEmail(map[id])))return json({error:"delivery_not_configured"},503);
+ if(!url||!key||!apiKey||!validEmail(sender)||!ids.length||ids.length>10||ids.some(id=>!validLocation(id)||!validEmail(map[id])))return json({error:"delivery_not_configured"},503);
  const mode=req.headers.get("x-waste-report-mode")||"";
  if(mode&&!["preview","test"].includes(mode))return json({error:"invalid_mode"},400);
  const preview=mode==="preview"||new URL(req.url).searchParams.get("preview")==="1";
  const test=mode==="test"&&!preview;
- // Manual sends outside Monday are limited to one demo store using Resend’s sandbox sender.
- if(test&&(ids.length!==1||from!=="onboarding@resend.dev"))return json({error:"test_requires_single_demo_recipient_and_sandbox_sender"},403);
+ // Manual sends outside Monday are limited to one demo store and an approved sender.
+ if(test&&(ids.length!==1||!["onboarding@resend.dev","waste@mail.marginrivet.com"].includes(sender)))return json({error:"test_requires_single_demo_recipient_and_approved_sender"},403);
  const results:{location:string,status:string}[]=[];
  try{
   const rates=await rows("product_costs",{select:"product_id,effective_from,unit,count_label,unit_cost",order:"id"},url,key);
@@ -63,7 +65,7 @@ Deno.serve(async(req:Request)=>{
     const html=weeklyHtml(model),pdf=pdfBase64(model);
     if(preview){results.push({location:id,status:"preview_ready"});continue;}
     // Repeated runs on the same local Monday share a provider idempotency key.
-    const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+apiKey,"Content-Type":"application/json","Idempotency-Key":(test?"waste-test-pdf-v1-":"waste-weekly-")+id+"-"+range.from},body:JSON.stringify({from,to:[map[id]],subject:(test?"TEST | ":"")+"Weekly waste summary | "+String(loc.name)+" | "+range.from+" to "+range.to,text:weeklyText(String(loc.name),range,report),html,attachments:[{filename:"weekly-waste-report-"+range.from+".pdf",content:pdf,content_type:"application/pdf"}]}),signal:AbortSignal.timeout(15000)});
+    const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+apiKey,"Content-Type":"application/json","Idempotency-Key":(test?(sender==="waste@mail.marginrivet.com"?"waste-test-marginrivet-v1-":"waste-test-pdf-v1-"):"waste-weekly-")+id+"-"+range.from},body:JSON.stringify({from,to:[map[id]],subject:(test?"TEST | ":"")+"Weekly waste summary | "+String(loc.name)+" | "+range.from+" to "+range.to,text:weeklyText(String(loc.name),range,report),html,attachments:[{filename:"weekly-waste-report-"+range.from+".pdf",content:pdf,content_type:"application/pdf"}]}),signal:AbortSignal.timeout(15000)});
     results.push({location:id,status:response.ok?"accepted":"provider_error"});
    }catch{results.push({location:id,status:"report_error"});}
   }
