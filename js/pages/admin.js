@@ -1,9 +1,9 @@
-import {t,localizeStatic} from "../i18n/locale.js?v=29";
+import {t,localizeStatic} from "../i18n/locale.js?v=30";
 import { initializePage } from "../core/app.js?v=34";
 import { getClient } from "../core/supabase-client.js";
-import { loadConfiguration,saveConfiguration } from "../services/admin-service.js?v=6";
-import { sections } from "../components/admin-config.js?v=29";
-import { buildEditor,editorValues } from "../components/admin-editor.js?v=11";
+import { loadConfiguration,saveConfiguration,sendWeeklyReportTest } from "../services/admin-service.js?v=7";
+import { sections } from "../components/admin-config.js?v=30";
+import { buildEditor,editorValues } from "../components/admin-editor.js?v=12";
 
 localizeStatic();
 const byId=id=>document.getElementById(id);
@@ -30,7 +30,7 @@ function render(){
   }
   byId("settings-title").textContent=section.title;
   byId("settings-description").textContent=section.description;
-  add.disabled=false;add.textContent=section.appendOnly?t("Add cost version"):t("Add new");
+  add.disabled=selected==="weekly_report_settings"&&!data.locations.some(l=>l.active&&!data.weekly_report_settings.some(r=>r.location_id===l.id));add.textContent=section.appendOnly?t("Add cost version"):t("Add new");
   filter.replaceChildren();
   if(section.locationFilter){
     const label=document.createElement("label");label.textContent=t("Filter by location");
@@ -50,9 +50,26 @@ function render(){
   for(const row of rows){
     const tr=body.insertRow();
     for(const value of section.cells(row,data))tr.insertCell().textContent=String(value??"—");
-    if(!section.appendOnly)tr.insertCell().append(button(t("Edit"),()=>showEditor(row)));
+    if(!section.appendOnly){
+      const actions=tr.insertCell();actions.append(button(t("Edit"),()=>showEditor(row)));
+      if(selected==="weekly_report_settings"){
+        const loc=data.locations.find(x=>x.id===row.location_id);
+        if(loc?.active&&loc.name.startsWith("Demo - ")&&row.recipients){
+          actions.append(button(t("Send test email"),()=>testReport(row,loc)));
+        }
+      }
+    }
   }
   wrap.append(table);list.append(wrap);
+}
+async function testReport(row,loc){
+  if(busy||!editor.hidden){message(t("Save or cancel the editor before sending a test."),true);return;}
+  if(!window.confirm(t("Send a test report for this location to the saved recipients?")+"\n"+loc.name+"\n"+row.recipients))return;
+  busy=true;add.disabled=true;for(const b of list.querySelectorAll("button"))b.disabled=true;
+  message(t("Sending test email…"));
+  try{await sendWeeklyReportTest(client,row.location_id);message(t("Test email accepted. Check your inbox and junk folder."));}
+  catch(error){message(t(error.message==="test_rate_limited"?"Test limit reached. Wait two minutes before retrying; maximum eight tests per day.":error.message==="forbidden"?"Administrator access could not be verified. Sign in again.":"Test email could not be sent. Check configuration or contact the administrator."),true);}
+  finally{busy=false;render();}
 }
 add.addEventListener("click",()=>showEditor());
 cancel.addEventListener("click",()=>{if(!busy)closeEditor();});
@@ -68,7 +85,7 @@ form.addEventListener("submit",async event=>{
     closeEditor();
     data=await loadConfiguration(client);render();message(t("Configuration saved."));
   }catch(error){message(saved?"Saved, but the list could not refresh. Reload the page.":(t("Could not save: ")+error.message),true);}
-  finally{busy=false;save.disabled=false;cancel.disabled=false;fields.disabled=false;add.disabled=!data;}
+  finally{busy=false;save.disabled=false;cancel.disabled=false;fields.disabled=false;add.disabled=!data||(selected==="weekly_report_settings"&&!data.locations.some(l=>l.active&&!data.weekly_report_settings.some(r=>r.location_id===l.id)));}
 });
 async function start(){
   const context=await initializePage("admin");if(!context?.access.isAdmin)return;

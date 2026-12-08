@@ -38,7 +38,7 @@ jobs:
             echo "::error::Weekly report returned HTTP $http. Review Supabase function logs."
             exit 1
           fi
-          if ! jq -e --arg expected "$expected" '.results | type == "array" and length > 0 and all(.[]; .status == $expected)' "$response" >/dev/null; then
+          if ! jq -e --arg expected "$expected" '.results | type == "array" and all(.[]; .status == $expected)' "$response" >/dev/null; then
             echo "::error::One or more reports were not $expected. Review Supabase function logs."
             exit 1
           fi

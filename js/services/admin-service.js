@@ -1,5 +1,5 @@
 const keys = {
-  locations:["id"],product_categories:["id"],products:["id"],product_costs:["id"],waste_reasons:["id"],
+  locations:["id"],weekly_report_settings:["location_id"],product_categories:["id"],products:["id"],product_costs:["id"],waste_reasons:["id"],
   weekly_schedules:["location_id","iso_weekday"],schedule_exceptions:["location_id","business_date"],
   location_memberships:["location_id","user_id"]
 };
@@ -33,4 +33,15 @@ export async function saveConfiguration(client,table,values,original) {
   const {data,error}=await query.select().single();
   if(error || !data) throw new Error(error?.message || "No record was saved. Check your administrator access.");
   return data;
+}
+
+export async function sendWeeklyReportTest(client,locationId) {
+  const {data,error}=await client.functions.invoke("weekly-waste-summary",{body:{location_id:locationId},headers:{"x-waste-report-mode":"admin-test"}});
+  if(error){
+    let code;try{code=(await error.context.json()).error;}catch{}
+    if(code==="test_rate_limited")throw new Error("test_rate_limited");
+    if(code==="forbidden")throw new Error("forbidden");
+    throw new Error("send_failed");
+  }
+  if(!data?.test||data.results?.length!==1||data.results[0].status!=="accepted")throw new Error("send_failed");
 }

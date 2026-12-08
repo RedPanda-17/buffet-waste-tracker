@@ -1,5 +1,5 @@
-import {t} from "../i18n/locale.js?v=29";
-import { fieldOptions } from "./admin-config.js?v=11";
+import {t} from "../i18n/locale.js?v=30";
+import { fieldOptions } from "./admin-config.js?v=30";
 import { normalizeSchedule } from "../utils/schedules.js";
 
 export function buildEditor(container,section,data,original,prefill={}) {
@@ -18,7 +18,7 @@ export function buildEditor(container,section,data,original,prefill={}) {
     if(field.type==="checkbox") {input.checked=value===true;label.className="check-field";label.append(input,caption);}
     else {
       input.value=field.type==="time"?String(value).slice(0,5):String(value);
-      input.required=true;
+      input.required=!field.optional;
       if(field.type==="number"){input.min=String(field.min??0);input.max=String(field.max??9999);input.step=String(field.step??1);}
       if(field.max&&field.type==="text")input.maxLength=field.max;
       label.append(caption,input);
@@ -49,8 +49,14 @@ export function editorValues(controls,data) {
   const result={};
   for(const [key,{input,field}] of Object.entries(controls)){
     const value=field.type==="checkbox"?input.checked:input.value.trim();
-    if(field.type!=="checkbox" && !input.disabled && !value)throw new Error("Enter "+field.label+".");
+    if(field.type!=="checkbox" && !input.disabled && !field.optional && !value)throw new Error("Enter "+field.label+".");
     result[key]=field.type==="number"||field.number?Number(value):value;
+  }
+  if("recipients" in result){
+    const emails=result.recipients?result.recipients.split(",").map(x=>x.trim()):[];
+    if(emails.length>3||emails.some(x=>x.length>254||! /^[^\s<>,@]+@[^\s<>,@]+\.[^\s<>,@]+$/.test(x))||new Set(emails.map(x=>x.toLowerCase())).size!==emails.length)throw new Error(t("Enter up to three distinct valid email addresses."));
+    if(result.enabled&&!emails.length)throw new Error(t("Enter at least one email to enable weekly reports."));
+    result.recipients=emails.join(",");
   }
   if("unit_cost" in result){
     const p=data.products.find(x=>x.id===result.product_id);
