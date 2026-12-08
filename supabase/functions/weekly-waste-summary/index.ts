@@ -1,6 +1,10 @@
 // Scheduled sender: accepts only a separate high-entropy server-side token.
 // No recipient, date, or location overrides are accepted from the caller.
 import {buildPerformanceReport} from "../../../js/utils/performance-report.js";
+import {coachingData} from "../../../js/utils/coaching-report.js";
+import {summarizeCost,previousRange} from "../../../js/utils/cost-analysis.js";
+import {reportModel,weeklyHtml} from "./presentation.js";
+import {pdfBase64} from "./weekly-pdf.js";
 import {dateRangeForPreset} from "../../../js/utils/date-presets.js";
 import {weeklyText,localDate,validEmail,validLocation,constantEqual} from "./weekly.js";
 const env=(key:string)=>Deno.env.get(key)||"";
@@ -49,9 +53,13 @@ Deno.serve(async(req:Request)=>{
     // Native REST needs both predicates on the same field; use an and expression.
     const logs=await rows("waste_logs",{select:"id,business_date,period,traffic_observation,shortage_observation,period_factors,zero_waste,waste_entries(product_id,product_name_snapshot,category_name_snapshot,unit_snapshot,count_label_snapshot,quantity,reason_name_snapshot)",location_id:"eq."+id,and:"(business_date.gte."+range.from+",business_date.lte."+range.to+")",order:"id"},url,key);
     const report=buildPerformanceReport(logs,rates,true);
+    const priorRange=previousRange(range.from,range.to);
+    const priorLogs=await rows("waste_logs",{select:"business_date,period,waste_entries(product_id,product_name_snapshot,unit_snapshot,count_label_snapshot,quantity)",location_id:"eq."+id,and:"(business_date.gte."+priorRange.from+",business_date.lte."+priorRange.to+")",order:"id"},url,key);
+    const model=reportModel(String(loc.name),range,coachingData(logs,rates,range,true),summarizeCost(priorLogs,rates),test);
+    const html=weeklyHtml(model),pdf=pdfBase64(model);
     if(preview){results.push({location:id,status:"preview_ready"});continue;}
     // Repeated runs on the same local Monday share a provider idempotency key.
-    const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+apiKey,"Content-Type":"application/json","Idempotency-Key":(test?"waste-test-":"waste-weekly-")+id+"-"+range.from},body:JSON.stringify({from,to:[map[id]],subject:(test?"TEST | ":"")+"Weekly waste summary | "+String(loc.name)+" | "+range.from+" to "+range.to,text:weeklyText(String(loc.name),range,report)}),signal:AbortSignal.timeout(15000)});
+    const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+apiKey,"Content-Type":"application/json","Idempotency-Key":(test?"waste-test-pdf-v1-":"waste-weekly-")+id+"-"+range.from},body:JSON.stringify({from,to:[map[id]],subject:(test?"TEST | ":"")+"Weekly waste summary | "+String(loc.name)+" | "+range.from+" to "+range.to,text:weeklyText(String(loc.name),range,report),html,attachments:[{filename:"weekly-waste-report-"+range.from+".pdf",content:pdf,content_type:"application/pdf"}]}),signal:AbortSignal.timeout(15000)});
     results.push({location:id,status:response.ok?"accepted":"provider_error"});
    }catch{results.push({location:id,status:"report_error"});}
   }
