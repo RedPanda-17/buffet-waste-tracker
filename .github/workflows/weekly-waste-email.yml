@@ -1,0 +1,45 @@
+name: Weekly waste email
+on:
+  schedule:
+    - cron: '5 9 * * 1'
+      timezone: 'America/Chicago'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: weekly-waste-email
+  cancel-in-progress: false
+jobs:
+  report:
+    if: github.repository == 'RedPanda-17/buffet-waste-tracker' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Invoke protected weekly report
+        shell: bash
+        env:
+          REPORT_TOKEN: ${{ secrets.WASTE_REPORT_CRON_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          if [[ ${#REPORT_TOKEN} -lt 32 ]]; then
+            echo "::error::Configure the repository Actions secret WASTE_REPORT_CRON_TOKEN (32+ characters)."
+            exit 1
+          fi
+          url='https://naeqwzjnanypxneacmzg.supabase.co/functions/v1/weekly-waste-summary'
+          expected='accepted'
+          if [[ "$EVENT_NAME" == 'workflow_dispatch' ]]; then
+            url="$url?preview=1"
+            expected='preview_ready'
+          fi
+          response=$(mktemp)
+          trap 'rm -f "$response"' EXIT
+          http=$(curl --silent --show-error --max-time 120 --output "$response" --write-out '%{http_code}' --request POST --header "x-waste-report-token: $REPORT_TOKEN" --header 'Content-Type: application/json' --data '{}' "$url")
+          if [[ "$http" != '200' ]]; then
+            echo "::error::Weekly report returned HTTP $http. Review Supabase function logs."
+            exit 1
+          fi
+          if ! jq -e --arg expected "$expected" '.results | type == "array" and length > 0 and all(.[]; .status == $expected)' "$response" >/dev/null; then
+            echo "::error::One or more reports were not $expected. Review Supabase function logs."
+            exit 1
+          fi
+          echo "All configured reports: $expected. Accepted is not confirmation of inbox delivery."
