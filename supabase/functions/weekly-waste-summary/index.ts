@@ -26,18 +26,24 @@ Deno.serve(async(req:Request)=>{
  try{map=JSON.parse(env("WASTE_REPORT_RECIPIENTS")||"{}");if(!map||typeof map!=="object"||Array.isArray(map))throw Error();}catch{return json({error:"invalid_recipient_configuration"},503);}
  const ids=Object.keys(map);
  if(!url||!key||!apiKey||!validEmail(from)||!ids.length||ids.length>10||ids.some(id=>!validLocation(id)||!validEmail(map[id])))return json({error:"delivery_not_configured"},503);
- const preview=new URL(req.url).searchParams.get("preview")==="1";
+ const mode=req.headers.get("x-waste-report-mode")||"";
+ if(mode&&!["preview","test"].includes(mode))return json({error:"invalid_mode"},400);
+ const preview=mode==="preview"||new URL(req.url).searchParams.get("preview")==="1";
+ const test=mode==="test"&&!preview;
+ // Manual sends outside Monday are limited to one demo store using Resend’s sandbox sender.
+ if(test&&(ids.length!==1||from!=="onboarding@resend.dev"))return json({error:"test_requires_single_demo_recipient_and_sandbox_sender"},403);
  const results:{location:string,status:string}[]=[];
  try{
   const rates=await rows("product_costs",{select:"product_id,effective_from,unit,count_label,unit_cost",order:"id"},url,key);
   // Only explicit allowlisted active locations, not all stores or user-supplied IDs.
   const locations=await rows("locations",{select:"id,name,timezone",id:"in.("+ids.join(",")+")",active:"eq.true",order:"id"},url,key);
   if(locations.length!==ids.length)return json({error:"recipient_location_mismatch"},503);
+  if(test&&!String(locations[0].name).startsWith("Demo - "))return json({error:"test_requires_demo_location"},403);
   for(const loc of locations){
    const id=String(loc.id);
    try{
     const today=localDate(String(loc.timezone));
-    if(new Date(today+"T12:00:00Z").getUTCDay()!==1){results.push({location:id,status:"not_monday"});continue;}
+    if(!preview&&!test&&new Date(today+"T12:00:00Z").getUTCDay()!==1){results.push({location:id,status:"not_monday"});continue;}
     const range=dateRangeForPreset("last_week",today);
     if(!range)throw Error("invalid_range");
     // Native REST needs both predicates on the same field; use an and expression.
@@ -45,10 +51,10 @@ Deno.serve(async(req:Request)=>{
     const report=buildPerformanceReport(logs,rates,true);
     if(preview){results.push({location:id,status:"preview_ready"});continue;}
     // Repeated runs on the same local Monday share a provider idempotency key.
-    const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+apiKey,"Content-Type":"application/json","Idempotency-Key":"waste-weekly-"+id+"-"+range.from},body:JSON.stringify({from,to:[map[id]],subject:"Weekly waste summary | "+String(loc.name)+" | "+range.from+" to "+range.to,text:weeklyText(String(loc.name),range,report)}),signal:AbortSignal.timeout(15000)});
+    const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+apiKey,"Content-Type":"application/json","Idempotency-Key":(test?"waste-test-":"waste-weekly-")+id+"-"+range.from},body:JSON.stringify({from,to:[map[id]],subject:(test?"TEST | ":"")+"Weekly waste summary | "+String(loc.name)+" | "+range.from+" to "+range.to,text:weeklyText(String(loc.name),range,report)}),signal:AbortSignal.timeout(15000)});
     results.push({location:id,status:response.ok?"accepted":"provider_error"});
    }catch{results.push({location:id,status:"report_error"});}
   }
  }catch{return json({error:"report_read_failed"},500);}
- return json({preview,results},results.some(r=>r.status.endsWith("error"))?502:200);
+ return json({preview,test,results},results.some(r=>r.status.endsWith("error"))?502:200);
 });
