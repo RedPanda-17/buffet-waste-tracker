@@ -24,7 +24,11 @@ async function rows(table:string,params:Record<string,string>,url:string,key:str
 Deno.serve(async(req:Request)=>{
  if(req.method!=="POST")return json({error:"method_not_allowed"},405);
  const expected=env("WASTE_REPORT_CRON_TOKEN"),provided=req.headers.get("x-waste-report-token")||"";
- if(expected.length<32||!constantEqual(expected,provided))return json({error:"unauthorized"},401);
+ if(expected.length<32||!constantEqual(expected,provided)){
+  // Log only a classification, never credentials, lengths, request headers, or hashes.
+  console.warn("weekly_report_auth_rejected: "+(expected.length<32?"secret_missing_or_too_short":!provided?"header_missing":"token_mismatch"));
+  return json({error:"unauthorized"},401);
+ }
  const url=env("SUPABASE_URL"),key=env("SUPABASE_SERVICE_ROLE_KEY"),apiKey=env("RESEND_API_KEY"),from=env("WASTE_REPORT_FROM");
  let map:Record<string,string>;
  try{map=JSON.parse(env("WASTE_REPORT_RECIPIENTS")||"{}");if(!map||typeof map!=="object"||Array.isArray(map))throw Error();}catch{return json({error:"invalid_recipient_configuration"},503);}
