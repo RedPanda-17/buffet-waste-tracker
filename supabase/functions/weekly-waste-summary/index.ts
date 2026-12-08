@@ -26,7 +26,7 @@ Deno.serve(async(req:Request)=>{
  const expected=env("WASTE_REPORT_CRON_TOKEN"),provided=req.headers.get("x-waste-report-token")||"";
  if(expected.length<32||!constantEqual(expected,provided)){
   // Log only a classification, never credentials, lengths, request headers, or hashes.
-  console.warn("weekly_report_auth_rejected: "+(expected.length<32?"secret_missing_or_too_short":!provided?"header_missing":"token_mismatch"));
+  console.warn("weekly_report_auth_rejected: "+(!expected?"secret_missing":expected.length<32?"secret_too_short":!provided?"header_missing":"token_mismatch"));
   return json({error:"unauthorized"},401);
  }
  const url=env("SUPABASE_URL"),key=env("SUPABASE_SERVICE_ROLE_KEY"),apiKey=env("RESEND_API_KEY"),from=env("WASTE_REPORT_FROM");
