@@ -1,9 +1,5 @@
 name: Weekly waste email
 on:
-  schedule:
-    # GitHub's UTC scheduler: 14:05 UTC in CDT, 15:05 UTC in CST.
-    - cron: '5 14 * * 1'
-    - cron: '5 15 * * 1'
   workflow_dispatch:
     inputs:
       mode:
@@ -20,7 +16,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   report:
-    if: github.repository == 'RedPanda-17/buffet-waste-tracker' && github.ref == 'refs/heads/main'
+    if: github.repository == 'RedPanda-17/buffet-waste-tracker' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -29,23 +25,10 @@ jobs:
         env:
           REPORT_TOKEN: ${{ secrets.WASTE_REPORT_CRON_TOKEN }}
           EVENT_NAME: ${{ github.event_name }}
-          SCHEDULE: ${{ github.event.schedule }}
           MODE: ${{ inputs.mode }}
         run: |
           set -euo pipefail
-          if [[ "$EVENT_NAME" == 'schedule' ]]; then
-            # Match the cron slot against the Central offset, not the actual start hour:
-            # delayed jobs still run on the intended Monday.
-            offset=$(TZ=America/Chicago date +%z)
-            case "$SCHEDULE:$offset" in
-              '5 14 * * 1:-0500'|'5 15 * * 1:-0600') ;;
-              *) echo 'Skipping the UTC slot for the other season.'; exit 0 ;;
-            esac
-            if [[ "$(TZ=America/Chicago date +%u)" != '1' ]]; then
-              echo "::error::Scheduled run missed Monday. No email sent."
-              exit 1
-            fi
-          elif [[ "$MODE" == 'send' && "$(TZ=America/Chicago date +%u)" != '1' ]]; then
+          if [[ "$MODE" == 'send' && "$(TZ=America/Chicago date +%u)" != '1' ]]; then
             echo "::error::Actual weekly delivery is Monday-only. Choose preview instead."
             exit 1
           fi
