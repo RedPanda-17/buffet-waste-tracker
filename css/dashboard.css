@@ -143,6 +143,7 @@
 .external-results {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:.65rem;margin:.25rem 0 .75rem;}
 .external-results>div {display:grid;gap:.3rem;background:var(--bg);border-radius:8px;padding:.8rem;min-width:0;}
 .external-results span {font-size:.8rem;color:var(--muted);}
+.external-results small {font-size:.73rem;color:var(--muted);line-height:1.25;}
 .external-results strong {font-size:1.45rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
 @media(max-width:700px){.external-fields input,.global-scope-fields input,.global-scope-fields select {font-size:16px;}}
 
@@ -262,6 +263,7 @@
  #print-report .coach-trenditem>small {font-size:7pt;color:#52635a;}
  #print-report .coach-trenditem .coach-barcell {min-width:0;}
  #print-report .coach-financial .coach-kpi strong {font-size:12pt;}
+ #print-report .coach-food-cost {font-weight:bold;color:#184b36;}
  #print-report .coach-action {border-left:3px solid #307558;padding-left:2mm;}
  #print-report .coach-action ul {margin:0;padding-left:4mm;font-size:8.8pt;}
  #print-report .coach-action li {margin:.8mm 0;}

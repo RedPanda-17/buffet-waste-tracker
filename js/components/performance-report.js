@@ -1,4 +1,4 @@
-import {renderCoachingReport} from "./coaching-report.js?v=1";
+import {renderCoachingReport} from "./coaching-report.js?v=2";
 export function mountPerformanceReport($,external){
  let data=null;const root=$("print-report"),print=$("report-print");
  function clear(){data=null;print.disabled=true;root.replaceChildren();root.hidden=true;document.body.classList.remove("printing-report");}

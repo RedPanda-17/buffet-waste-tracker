@@ -1,4 +1,4 @@
-import {t,localizeStatic} from "../i18n/locale.js?v=30";
+import {t,localizeStatic} from "../i18n/locale.js?v=31";
 import {initializePage} from "../core/app.js?v=34";
 import {getClient} from "../core/supabase-client.js";
 import {loadHistoryLocations,loadHistory} from "../services/history-service.js?v=17";
@@ -14,8 +14,8 @@ import {selectedPeriodIds,filterDetailLogs,periodSeries} from "../utils/trend-an
 import {mountDashboardTabs,mountCurrentOperations} from "../components/dashboard-tabs.js?v=29";
 import {mountTrend} from "../components/trend-view.js?v=31";
 import {canViewLocation} from "../utils/access.js?v=18";
-import {mountExternalMetrics} from "../components/external-metrics.js?v=31";
-import {mountPerformanceReport} from "../components/performance-report.js?v=3";
+import {mountExternalMetrics} from "../components/external-metrics.js?v=32";
+import {mountPerformanceReport} from "../components/performance-report.js?v=4";
 localizeStatic();
 const $=id=>document.getElementById(id);
 let trend,external,report;

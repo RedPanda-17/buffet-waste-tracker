@@ -1,5 +1,5 @@
-import {t as translateLabel} from "../i18n/locale.js?v=30";
-import {calculateExternalMetrics} from "../utils/external-metrics.js?v=27";
+import {t as translateLabel} from "../i18n/locale.js?v=31";
+import {calculateExternalMetrics} from "../utils/external-metrics.js?v=28";
 const money=n=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(n);
 const pct=n=>n.toFixed(2)+"%";
 export function mountExternalMetrics($){
@@ -11,6 +11,7 @@ export function mountExternalMetrics($){
   const r=calculateExternalMetrics(summary,{b,s,t,f});
   const invalid=inputs.some(i=>i.validity.badInput||!i.validity.valid);
   const format=(v,fn)=>!invalid&&v!==null?fn(v):"—";
+  $("external-food-cost").textContent=format(r.foodCostRate,pct);
   $("external-per-buffet").textContent=format(r.perBuffet,money);
   $("external-buffet-rate").textContent=format(r.buffetRate,pct);
   $("external-total-rate").textContent=format(r.totalRate,pct);
