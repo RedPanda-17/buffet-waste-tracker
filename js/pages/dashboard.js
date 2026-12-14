@@ -15,7 +15,7 @@ import {mountDashboardTabs,mountCurrentOperations} from "../components/dashboard
 import {mountTrend} from "../components/trend-view.js?v=31";
 import {canViewLocation} from "../utils/access.js?v=18";
 import {mountExternalMetrics} from "../components/external-metrics.js?v=31";
-import {mountPerformanceReport} from "../components/performance-report.js?v=2";
+import {mountPerformanceReport} from "../components/performance-report.js?v=3";
 localizeStatic();
 const $=id=>document.getElementById(id);
 let trend,external,report;

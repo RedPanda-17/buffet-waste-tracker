@@ -224,7 +224,7 @@
 
 /* Print-only, operator-facing two-page report. SVG bars remain legible without backgrounds. */
 .print-report {display:none;}
-#report-status textarea {display:block;width:100%;box-sizing:border-box;}
+
 @media print {
  @page {size:letter portrait;margin:11mm 13mm;}
  body.printing-report {background:#fff!important;color:#17251e!important;display:block!important;margin:0!important;padding:0!important;}
