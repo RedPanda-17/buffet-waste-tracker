@@ -1,0 +1,41 @@
+name: Weekly waste scheduler test
+on:
+  schedule:
+    # 12:40 PM CST on December 14. The date guard below prevents future-year sends.
+    - cron: '40 18 14 12 *'
+permissions: {}
+concurrency:
+  group: weekly-waste-email
+  cancel-in-progress: false
+jobs:
+  scheduler-test:
+    if: github.repository == 'RedPanda-17/buffet-waste-tracker' && github.ref == 'refs/heads/main' && github.event_name == 'schedule' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Send one labeled demo test using the configured recipient
+        shell: bash
+        env:
+          REPORT_TOKEN: ${{ secrets.WASTE_REPORT_CRON_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ "$(TZ=America/Chicago date +%F)" != '2026-12-14' ]]; then
+            echo 'One-time test date has passed. No email sent.'
+            exit 0
+          fi
+          if [[ ${#REPORT_TOKEN} -lt 32 ]]; then
+            echo 'Scheduling credential missing or invalid.'
+            exit 1
+          fi
+          response=$(mktemp)
+          trap 'rm -f "$response"' EXIT
+          http=$(curl --silent --show-error --max-time 120 --output "$response" --write-out '%{http_code}' --request POST --header "x-waste-report-token: $REPORT_TOKEN" --header 'x-waste-report-mode: test' --header 'Content-Type: application/json' --data '{}' 'https://naeqwzjnanypxneacmzg.supabase.co/functions/v1/weekly-waste-summary')
+          if [[ "$http" != '200' ]]; then
+            echo "::error::Scheduled test returned HTTP $http. Review Supabase logs."
+            exit 1
+          fi
+          if ! jq -e '.test == true and .preview == false and (.results | length == 1 and all(.[]; .status == "accepted"))' "$response" >/dev/null; then
+            echo 'Expected exactly one accepted demo test. Review Supabase logs.'
+            exit 1
+          fi
+          echo 'Scheduled test email accepted by provider. Inbox delivery not confirmed.'
