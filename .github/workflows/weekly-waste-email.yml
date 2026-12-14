@@ -1,9 +1,19 @@
 name: Weekly waste email
 on:
   schedule:
-    - cron: '5 9 * * 1'
-      timezone: 'America/Chicago'
+    # GitHub's UTC scheduler: 14:05 UTC in CDT, 15:05 UTC in CST.
+    - cron: '5 14 * * 1'
+    - cron: '5 15 * * 1'
   workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Preview without sending, or send the configured weekly reports (Monday only)'
+        required: true
+        type: choice
+        default: preview
+        options:
+          - preview
+          - send
 permissions: {}
 concurrency:
   group: weekly-waste-email
@@ -19,15 +29,33 @@ jobs:
         env:
           REPORT_TOKEN: ${{ secrets.WASTE_REPORT_CRON_TOKEN }}
           EVENT_NAME: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+          MODE: ${{ inputs.mode }}
         run: |
           set -euo pipefail
+          if [[ "$EVENT_NAME" == 'schedule' ]]; then
+            # Match the cron slot against the Central offset, not the actual start hour:
+            # delayed jobs still run on the intended Monday.
+            offset=$(TZ=America/Chicago date +%z)
+            case "$SCHEDULE:$offset" in
+              '5 14 * * 1:-0500'|'5 15 * * 1:-0600') ;;
+              *) echo 'Skipping the UTC slot for the other season.'; exit 0 ;;
+            esac
+            if [[ "$(TZ=America/Chicago date +%u)" != '1' ]]; then
+              echo "::error::Scheduled run missed Monday. No email sent."
+              exit 1
+            fi
+          elif [[ "$MODE" == 'send' && "$(TZ=America/Chicago date +%u)" != '1' ]]; then
+            echo "::error::Actual weekly delivery is Monday-only. Choose preview instead."
+            exit 1
+          fi
           if [[ ${#REPORT_TOKEN} -lt 32 ]]; then
             echo "::error::Configure the repository Actions secret WASTE_REPORT_CRON_TOKEN (32+ characters)."
             exit 1
           fi
           url='https://naeqwzjnanypxneacmzg.supabase.co/functions/v1/weekly-waste-summary'
           expected='accepted'
-          if [[ "$EVENT_NAME" == 'workflow_dispatch' ]]; then
+          if [[ "$EVENT_NAME" == 'workflow_dispatch' && "$MODE" != 'send' ]]; then
             url="$url?preview=1"
             expected='preview_ready'
           fi
@@ -42,4 +70,9 @@ jobs:
             echo "::error::One or more reports were not $expected. Review Supabase function logs."
             exit 1
           fi
-          echo "All configured reports: $expected. Accepted is not confirmation of inbox delivery."
+          count=$(jq '.results | length' "$response")
+          if [[ "$count" == '0' ]]; then
+            echo "::notice::No active locations have weekly reporting enabled. No emails sent."
+          else
+            echo "Configured reports: $count; status: $expected. Accepted is not confirmation of inbox delivery."
+          fi
