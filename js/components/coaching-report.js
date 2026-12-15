@@ -1,4 +1,4 @@
-import {t,language} from "../i18n/locale.js?v=31";
+import {t,language} from "../i18n/locale.js?v=32";
 import {periodLabels,trafficLabels} from "../utils/history.js?v=5";
 import {coachingData,comparableCost} from "../utils/coaching-report.js?v=1";
 const b=(en,es)=>language==="es"?es:en;

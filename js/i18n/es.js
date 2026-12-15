@@ -467,6 +467,8 @@ export default {
   "Actual food usage ($)": "Uso real de alimentos ($)",
   "Waste / actual food usage": "Desperdicio / uso real de alimentos",
   "Actual food cost": "Costo real de alimentos",
+  "Waste cost / buffets sold": "Costo de desperdicio / buffets vendidos",
+  "Share of buffet sales": "Proporción de ventas de buffet",
   "Food usage / total net sales": "Uso de alimentos / ventas netas totales",
   "Food cost contribution (percentage points)": "Contribución al costo de alimentos (puntos porcentuales)",
   "Share of food usage": "Proporción del uso de alimentos",

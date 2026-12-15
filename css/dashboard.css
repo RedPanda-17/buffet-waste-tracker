@@ -140,11 +140,13 @@
 .external-fields input,.global-scope-fields input,.global-scope-fields select {width:100%;min-width:0;max-width:100%;min-height:44px;box-sizing:border-box;}
 .global-scope-fields input[type="date"] {-webkit-appearance:none;appearance:none;display:block;}
 .global-scope-fields input[type="date"]::-webkit-date-and-time-value {text-align:left;min-width:0;margin:0;}
-.external-results {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:.65rem;margin:.25rem 0 .75rem;}
-.external-results>div {display:grid;gap:.3rem;background:var(--bg);border-radius:8px;padding:.8rem;min-width:0;}
-.external-results span {font-size:.8rem;color:var(--muted);}
-.external-results small {font-size:.73rem;color:var(--muted);line-height:1.25;}
-.external-results strong {font-size:1.45rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+.external-results {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,172px),1fr));gap:.65rem;margin:.25rem 0 .75rem;align-items:stretch;}
+.external-results>div {display:grid;grid-template-rows:minmax(2.5em,1fr) auto minmax(2.5em,1fr);align-items:center;justify-items:center;text-align:center;gap:.45rem;background:var(--bg);border-radius:8px;padding:.85rem .65rem;min-width:0;min-height:124px;box-sizing:border-box;}
+.external-results span {font-size:.82rem;line-height:1.25;color:var(--muted);}
+.external-results small {font-size:.73rem;color:var(--muted);line-height:1.25;max-width:18em;}
+@media(max-width:640px){.external-results {grid-template-columns:repeat(2,minmax(0,1fr));}.external-results>div:last-child {grid-column:1/-1;}}
+@media(max-width:360px){.external-results {grid-template-columns:minmax(0,1fr);}}
+.external-results strong {font-size:clamp(1.5rem,2.3vw,1.9rem);line-height:1.1;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
 @media(max-width:700px){.external-fields input,.global-scope-fields input,.global-scope-fields select {font-size:16px;}}
 
 /* Shared date tooltip, outside the scrollable chart to prevent clipping. */

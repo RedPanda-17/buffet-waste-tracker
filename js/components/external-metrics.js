@@ -1,4 +1,4 @@
-import {t as translateLabel} from "../i18n/locale.js?v=31";
+import {t as translateLabel} from "../i18n/locale.js?v=32";
 import {calculateExternalMetrics} from "../utils/external-metrics.js?v=28";
 const money=n=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(n);
 const pct=n=>n.toFixed(2)+"%";

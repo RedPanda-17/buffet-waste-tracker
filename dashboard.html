@@ -18,8 +18,8 @@
   <link rel="stylesheet" href="./css/components.css?v=34">
   <link rel="stylesheet" href="./css/pages.css">
   <link rel="stylesheet" href="./css/pwa.css?v=1">
-  <link rel="stylesheet" href="./css/dashboard.css?v=33">
-  <script type="module" src="./js/pages/dashboard.js?v=41"></script>
+  <link rel="stylesheet" href="./css/dashboard.css?v=34">
+  <script type="module" src="./js/pages/dashboard.js?v=42"></script>
 </head>
 <body data-page="dashboard">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -80,11 +80,11 @@
             <label>Actual food usage ($)<input id="external-food-usage" type="number" min="0.01" max="999999999999" step="0.01" inputmode="decimal" autocomplete="off" placeholder="Optional"></label>
           </div>
           <div class="external-results" aria-live="polite">
-            <div><span>Actual food cost</span><strong id="external-food-cost">—</strong><small>Food usage / total net sales</small></div>
-            <div><span>Waste per buffet purchase</span><strong id="external-per-buffet">—</strong></div>
-            <div><span>Waste / buffet sales</span><strong id="external-buffet-rate">—</strong></div>
+            <div><span>Waste per buffet purchase</span><strong id="external-per-buffet">—</strong><small>Waste cost / buffets sold</small></div>
+            <div><span>Waste / buffet sales</span><strong id="external-buffet-rate">—</strong><small>Share of buffet sales</small></div>
             <div><span>Waste / total sales</span><strong id="external-total-rate">—</strong><small>Food cost contribution (percentage points)</small></div>
             <div><span>Waste / actual food usage</span><strong id="external-food-rate">—</strong><small>Share of food usage</small></div>
+            <div><span>Actual food cost</span><strong id="external-food-cost">—</strong><small>Food usage / total net sales</small></div>
           </div>
           <p id="external-error" class="muted" role="status" hidden></p>
           <p class="muted">Use individual full buffet purchases, not transactions. Actual food usage is beginning inventory + purchases − ending inventory, adjusted for transfers or other FCA adjustments. Use the same date range and locations. Missed waste logs may understate ratios.</p>
