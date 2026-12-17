@@ -1,5 +1,5 @@
 import {t,localizeStatic,blankSummary,receiptCounts} from "../i18n/locale.js?v=36";
-import {renderPaperLog} from "../components/paper-log.js";
+import {renderPaperLog} from "../components/paper-log.js?v=2";
 import {formatDate} from "../utils/date-display.js";
 import {formatCheckpoint} from "../utils/time-display.js";
 import { initializePage } from "../core/app.js?v=34";

@@ -83,12 +83,13 @@ test("weekly view shows direct links with date, location and exact missed period
   assert.ok(!descendants(content).some(x=>x.href?.includes("record.html")));assert.match(content.textContent,/historical preview/);
  }finally{delete global.document;}
 });
-test("paper form uses configured catalog, correct units, factors and explicit no-estimation instructions",()=>{
+test("paper form uses configured catalog, correct units, factors and team-friendly instructions",()=>{
  global.document={createElement:tag=>new Element(tag)};
  try{
   const root=new Element("article");
   renderPaperLog(root,{products:[{name:"Pizza",category:"Pizza",unit:"count",count_label:"slice"},{name:"Chicken",category:"Chicken",unit:"lb"}],reasons:[{name:"Weather"},{name:"Unknown"}]},{location:"Example"});
-  for(const text of ["Example","Pizza","Chicken","slice","lb","Weather","do not estimate later","Employee initials","Guest traffic","Any product shortages"])assert.ok(root.textContent.includes(text),text);
+  for(const text of ["Example","Pizza","Chicken","slice","lb","Weather","Leave items with no waste blank.","Employee initials","Guest traffic","Any product shortages","have a manager or buffet coordinator complete this section.","use the original date and buffet period.","If no waste occurred, notify your manager."])assert.ok(root.textContent.includes(text),text);
   assert.ok(!root.textContent.includes("Unknown"));
+  for(const redundant of ["Write 0 only","recorded on paper","names or initials in digital notes","Unable to determine"])assert.ok(!root.textContent.includes(redundant),redundant);
  }finally{delete global.document;}
 });
