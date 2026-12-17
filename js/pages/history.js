@@ -1,10 +1,10 @@
-import {t,localizeStatic} from "../i18n/locale.js?v=29";
+import {t,localizeStatic} from "../i18n/locale.js?v=35";
 import {formatDate} from "../utils/date-display.js";
 import { initializePage } from "../core/app.js?v=34";
 import { getClient } from "../core/supabase-client.js";
 import { getVerifiedContext } from "../core/auth.js";
 import { loadRecordingCatalog } from "../services/waste-service.js?v=10";
-import { loadHistoryLocations,loadHistory,loadLogDetail,correctWasteLog } from "../services/history-service.js?v=17";
+import { loadHistoryLocations,loadHistory,loadLogDetail,correctWasteLog,reportingLocations,reportLocationIds } from "../services/history-service.js?v=18";
 import { periodLabels,formatSubmitted,canCorrect } from "../utils/history.js?v=5";
 import { localBusinessDate } from "../utils/recording.js";
 import { periodCsv,itemCsv,downloadCsv } from "../utils/csv-export.js?v=17";
@@ -15,6 +15,7 @@ import {mountFactorEditor} from "../components/factor-editor.js?v=29";
 import {canViewLocation} from "../utils/access.js?v=18";
 localizeStatic();
 const $=id=>document.getElementById(id);
+let locations=[];
 let client,context,factorEditor,logs=[],detail=null,editor=null,catalog=null,busy=false,detailVersion=0,filterVersion=0;
 const status=$("history-status"),detailPanel=$("history-detail"),editorPanel=$("history-editor"),filterFields=$("history-filter-fields");
 function msg(text,error=false){status.textContent=text;status.dataset.error=String(error);}
@@ -40,7 +41,7 @@ async function refresh(){
   const serial=++filterVersion;const f=filters();
   $("export-logs").disabled=true;$("export-items").disabled=true;logs=[];renderList();msg(t("Loading submissions…"));
   if(f.from&&f.to&&f.from>f.to){msg("From date must not be after To date.",true);return;}
-  try{const data=await loadHistory(client,f);if(serial!==filterVersion)return;logs=data;renderList();msg("Showing saved submissions. Zero waste and missing submissions are not the same.");}
+  try{const data=await loadHistory(client,f,{locationIds:reportLocationIds(locations,f.location)});if(serial!==filterVersion)return;logs=data;renderList();msg("Showing saved submissions. Zero waste and missing submissions are not the same.");}
   catch(error){if(serial===filterVersion)msg("Unable to load history: "+error.message,true);}
 }
 function closeEditor(){editorPanel.hidden=true;editor=null;$("correct-rows").replaceChildren();editMsg("");}
@@ -50,6 +51,7 @@ async function openDetail(id){
   const serial=++detailVersion;closeEditor();detail=null;detailPanel.hidden=false;detailPanel.textContent=t("Loading submission…");
   try{
     const log=await loadLogDetail(client,id);if(serial!==detailVersion)return;
+    if(!locations.some(l=>l.id===log.location_id))throw new Error("Submission not accessible.");
     detail=log;renderLogDetail(detailPanel,log,{allowCorrection:canCorrect(context.access,log),onCorrect:()=>void openEditor(),onClose:closeDetail});
     detailPanel.scrollIntoView({block:"nearest"});
   }catch(error){if(serial===detailVersion){detailPanel.textContent=error.message;msg(error.message,true);}}
@@ -95,11 +97,11 @@ $("export-items").addEventListener("click",()=>{if(logs.length)downloadCsv(itemC
 async function start(){
   context=await initializePage("history");if(!context?.access.allowed)return;
   try{
-    client=await getClient();const locations=(await loadHistoryLocations(client)).filter(l=>canViewLocation(context.access,l.id));
+    client=await getClient();locations=reportingLocations((await loadHistoryLocations(client)).filter(l=>canViewLocation(context.access,l.id)),context.access);
     for(const l of locations)$("history-location").add(new Option(l.name+(l.active?"":t(" (inactive)")),l.id));
     const params=new URLSearchParams(location.search),linked=params.get("log");
     if(linked&&/^[0-9a-f-]{36}$/i.test(linked)){
-      const log=await loadLogDetail(client,linked);$("history-location").value=log.location_id;$("history-from").value=log.business_date;$("history-to").value=log.business_date;
+      const log=await loadLogDetail(client,linked);if(!locations.some(l=>l.id===log.location_id))throw new Error("Submission not accessible.");$("history-location").value=log.location_id;$("history-from").value=log.business_date;$("history-to").value=log.business_date;
     }else{
       const timezone=Intl.DateTimeFormat().resolvedOptions().timeZone;
       const today=localBusinessDate(timezone);const startDate=new Date(today+"T12:00:00Z");startDate.setUTCDate(startDate.getUTCDate()-29);

@@ -1,0 +1,18 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {coachingData} from "../js/utils/coaching-report.js";
+import {performanceComparison,productComparison,factorComparison} from "../js/utils/report-comparison.js";
+import {reportLocationIds,reportingLocations,loadHistory} from "../js/services/history-service.js";
+import {reportModel,weeklyHtml,modelText} from "../supabase/functions/weekly-waste-summary/presentation.js";
+import {weeklyPdf} from "../supabase/functions/weekly-waste-summary/weekly-pdf.js";
+import {writeFileSync} from "node:fs";
+const range={from:"2026-12-07",to:"2026-12-13"},prev={from:"2026-11-30",to:"2026-12-06"};
+const names=["Pizza","Chicken","Chicken Tenders","Biscuits","Corn","Gravy","Wedges","French Fries"];
+const rates=names.map((n,i)=>({product_id:String(i),unit:"lb",count_label:null,unit_cost:2,effective_from:"2025-01-01"}));
+const logs=(date,qty,short="no")=>[{business_date:date,period:"dinner",shortage_observation:short,traffic_observation:"busier",period_factors:[{id:"a",name:"Unexpected traffic"}],waste_entries:names.map((n,i)=>({product_id:String(i),product_name_snapshot:n,unit_snapshot:"lb",quantity:qty}))},{business_date:date,period:"lunch",shortage_observation:"unknown",traffic_observation:"as_expected",period_factors:[],waste_entries:[]}];
+const current=coachingData(logs(range.from,1,"yes"),rates,range),prior=coachingData(logs(prev.from,2),rates,prev);
+test("lower waste, higher shortage, equal recorded dates; unknown shortage excluded",()=>{const c=performanceComparison(current,prior);assert.equal(c.total,1600);assert.equal(c.avg,800);assert.equal(c.wasteDelta.tone,"down");assert.equal(c.shortDelta.tone,"up");assert.equal(c.shortDelta.text,"+100.0 pp vs prior");assert.equal(c.highest[0],"dinner");});
+test("missing records or prices are not zero",()=>{const empty=coachingData([],rates,prev);assert.equal(performanceComparison(current,empty).wasteDelta.tone,"neutral");assert.equal(performanceComparison(current,empty).wasteDelta.text,"No prior comparison");assert.equal(productComparison(current,empty).primary[0].previous,"N/A");assert.equal(performanceComparison(coachingData(logs(range.from,1),[],range),prior).total,null);});
+test("primary and other products disjoint; assessed denominator includes no factors",()=>{const p=productComparison(current,prior,3);assert.deepEqual(p.primary.map(x=>x.name),names.slice(0,3));assert.equal(p.others.length,4);assert.equal(p.others.at(-1).name,"Remaining other products");assert.equal(factorComparison(current,prior)[0].share,"50.0%");});
+test("demo isolation and empty authorized aggregate",async()=>{const l=[{id:"a",name:"Real"},{id:"b",name:"Demo - Cedar Vale"}];assert.deepEqual(reportLocationIds(l,""),["a"]);assert.deepEqual(reportLocationIds(l,"b"),["b"]);assert.deepEqual(reportingLocations(l,{isAdmin:false}),[l[0]]);assert.deepEqual(await loadHistory({}, {}, {locationIds:[]}),[]);});
+test("all three report formats observational and two PDF pages",()=>{const m=reportModel("Demo - Example",range,current,prior,true);const pdf=weeklyPdf(m);assert.match(pdf,/\/Count 2/);for(const output of [pdf,weeklyHtml(m),modelText(m)]){assert.match(output,/Primary products/);assert.match(output,/Other products/);assert.doesNotMatch(output,/Discuss with your team|Action plan|Focus on/);assert.match(output,/\+100.0 pp/);}if(process.env.PDF_FIXTURE)writeFileSync(process.env.PDF_FIXTURE,pdf);});

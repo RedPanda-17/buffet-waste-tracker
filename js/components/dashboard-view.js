@@ -50,7 +50,7 @@ export function renderToday(summary,container,groups){
  }
 }
 export function renderOverview($,s,filters,locationName){
- $("dash-scope").textContent=(locationName||translateLabel("All accessible locations"))+" · "+formatDate(filters.from)+" to "+formatDate(filters.to)+" · "+translateLabel("All periods");
+ $("dash-scope").textContent=(locationName||translateLabel("All operational locations (excludes demo)"))+" · "+formatDate(filters.from)+" to "+formatDate(filters.to)+" · "+translateLabel("All periods");
  $("metric-shortage").textContent=pct(s.shortages.yes,s.shortages.yes+s.shortages.no);$("metric-shortage-note").textContent=s.shortages.yes+" shortage period"+(s.shortages.yes===1?"":"s");$("metric-shortage-context").textContent=(s.shortages.yes+s.shortages.no)+translateLabel(" known responses")+(s.shortages.unknown?" · "+s.shortages.unknown+" unknown":"");
 }
 export function renderDetailedAnalysis($,s,logs,periodIds){

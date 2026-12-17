@@ -19,7 +19,7 @@ export function summarizeCost(logs,rates){
   for(const e of log.waste_entries||[]){
    const c=lineCost(e,log.business_date,index);lines++;
    if(c===null){missing++;unpriced++;}else{cents+=c;logCost+=c;}
-   add(products,e.product_id,e.product_name_snapshot,c??0,c===null?1:0);
+   add(products,e.product_id,e.product_name_snapshot,c??0,c===null?1:0).id=e.product_id;
    add(reasons,e.reason_name_snapshot||"Not specified",e.reason_name_snapshot||"Not specified",c??0,c===null?1:0);
   }
   if(!unpriced)completeLogs++;

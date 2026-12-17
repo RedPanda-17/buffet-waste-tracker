@@ -273,3 +273,20 @@
  #print-report .coach-action-table th:first-child {width:56%;}
  #print-report .coach-footer {display:block;position:static;color:#52635a;font-size:7pt;border-top:1px solid #d6dfda;background:none;margin:3mm 0 0;padding:1.5mm 0 0;text-align:right;}
 }
+
+/* Direction is relative to prior recorded periods, never a target rating. */
+.kpi-card .kpi-value {color:#173d61;}
+.kpi-card .kpi-insight[data-direction="down"],.comparison-delta[data-direction="down"] {color:#177145;font-weight:700;}
+.kpi-card .kpi-insight[data-direction="up"],.comparison-delta[data-direction="up"] {color:#b42335;font-weight:700;}
+.kpi-card .kpi-insight[data-direction="neutral"],.comparison-delta[data-direction="neutral"] {color:#526477;}
+@media print {
+ #print-report .coach-header {border-color:#265377;}
+ #print-report .coach-kicker,#print-report .coach-kpi strong,#print-report h1,#print-report h2 {color:#173d61;}
+ #print-report .coach-kpi,#print-report .coach-table th {background:#eef3f8;border-color:#cddbe7;}
+ #print-report .coach-table th {color:#173d61;}
+ #print-report .coach-section {margin-top:2mm;}
+ #print-report .coach-table th,#print-report .coach-table td {padding:0.9mm 1.4mm;font-size:8pt;}
+ #print-report .coach-kpi small[data-direction="up"],#print-report .comparison-delta[data-direction="up"] {color:#b42335;}
+ #print-report .coach-kpi small[data-direction="down"],#print-report .comparison-delta[data-direction="down"] {color:#177145;}
+ #print-report .coach-kpi small {font-size:7.3pt;}
+}
