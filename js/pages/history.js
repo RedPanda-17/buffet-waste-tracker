@@ -1,11 +1,11 @@
-import {t,localizeStatic} from "../i18n/locale.js?v=35";
+import {t,localizeStatic} from "../i18n/locale.js?v=36";
 import {formatDate} from "../utils/date-display.js";
 import { initializePage } from "../core/app.js?v=34";
 import { getClient } from "../core/supabase-client.js";
 import { getVerifiedContext } from "../core/auth.js";
 import { loadRecordingCatalog } from "../services/waste-service.js?v=10";
 import { loadHistoryLocations,loadHistory,loadLogDetail,correctWasteLog,reportingLocations,reportLocationIds } from "../services/history-service.js?v=18";
-import { periodLabels,formatSubmitted,canCorrect } from "../utils/history.js?v=5";
+import { periodLabels,formatSubmitted,canCorrect,isLateEntry } from "../utils/history.js?v=6";
 import { localBusinessDate } from "../utils/recording.js";
 import { periodCsv,itemCsv,downloadCsv } from "../utils/csv-export.js?v=17";
 import { renderLogDetail } from "../components/history-detail.js?v=29";
@@ -32,7 +32,7 @@ function renderList(){
   const body=table.createTBody();
   for(const log of logs){
     const tr=body.insertRow();
-    for(const v of [formatDate(log.business_date),log.location_name_snapshot,t(periodLabels[log.period]),log.waste_entries.length,(log.zero_waste?t("Zero waste"):t("Submitted"))+(log.correction_history.length?t(" · Corrected"):""),formatSubmitted(log.submitted_at,log.timezone_snapshot)])tr.insertCell().textContent=String(v);
+    for(const v of [formatDate(log.business_date),log.location_name_snapshot,t(periodLabels[log.period]),log.waste_entries.length,(log.zero_waste?t("Zero waste"):t("Submitted"))+(log.correction_history.length?t(" · Corrected"):"")+(isLateEntry(log)?" · "+t("Late entry"):""),formatSubmitted(log.submitted_at,log.timezone_snapshot)])tr.insertCell().textContent=String(v);
     const b=document.createElement("button");b.type="button";b.className="button";b.textContent=t("View");b.addEventListener("click",()=>{if(!busy)void openDetail(log.id);});tr.insertCell().append(b);
   }
   wrap.append(table);container.append(wrap);

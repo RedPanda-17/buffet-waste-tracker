@@ -290,3 +290,24 @@
  #print-report .coach-kpi small[data-direction="down"],#print-report .comparison-delta[data-direction="down"] {color:#177145;}
  #print-report .coach-kpi small {font-size:7.3pt;}
 }
+
+/* Compact weekly completion summary replaces the daily status cards. */
+.week-summary{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.55rem .9rem;margin:.55rem 0;}
+.week-completion{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem .65rem;min-width:0;flex:1;}
+.week-completion strong{font-size:1rem;}
+.week-completion progress{width:clamp(66px,16vw,180px);height:.55rem;accent-color:#187247;}
+.week-badge{display:inline-flex;align-items:center;justify-content:center;padding:.25rem .55rem;border-radius:6px;border:1px solid transparent;font-size:.78rem;font-weight:650;line-height:1.3;white-space:nowrap;text-decoration:none;}
+.week-badge.missing{color:#774007;background:#fff0d1;border-color:#ebc27b;}
+.week-badge.clear{color:#12623d;background:#e4f5ea;border-color:#b6dfc3;}
+.week-badge.upcoming{color:var(--muted);background:var(--bg);border-color:var(--border);}
+a.week-badge:hover{text-decoration:underline;}
+.week-missing{max-height:15rem;overflow:auto;padding:.25rem 0 .5rem;}
+.week-missing h3,.week-location h3{font-size:.95rem;margin:.6rem 0 .4rem;}
+.week-missing-row{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.35rem 0;border-bottom:1px solid var(--border);}
+.week-missing-row .button{min-height:32px;padding:.25rem .65rem;}
+.week-location{border-top:1px solid var(--border);padding:.5rem 0;}
+.week-table{width:100%;table-layout:auto;min-width:0!important;}
+.week-table th,.week-table td{padding:.35rem .4rem;text-align:center;font-size:.82rem;white-space:normal;}
+.week-table th:first-child{text-align:left;}
+#dash-comparison-scope{font-size:.8rem;margin:.2rem 0 0;}
+@media(max-width:600px){.week-completion{flex-basis:100%;}.week-table th,.week-table td{padding:.3rem .2rem;font-size:.73rem;}.week-badge{font-size:.7rem;padding:.24rem .3rem;}.week-table .week-badge{white-space:normal;}.week-location .table-wrap{overflow-x:auto;}.week-summary{gap:.4rem;}}

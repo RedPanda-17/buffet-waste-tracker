@@ -18,8 +18,8 @@
   <link rel="stylesheet" href="./css/components.css?v=34">
   <link rel="stylesheet" href="./css/pages.css">
   <link rel="stylesheet" href="./css/pwa.css?v=1">
-  <link rel="stylesheet" href="./css/dashboard.css?v=35">
-  <script type="module" src="./js/pages/dashboard.js?v=43"></script>
+  <link rel="stylesheet" href="./css/dashboard.css?v=36">
+  <script type="module" src="./js/pages/dashboard.js?v=44"></script>
 </head>
 <body data-page="dashboard">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -55,12 +55,12 @@
       </form>
     </section>
     <section class="panel" aria-labelledby="today-title">
-      <div class="dash-heading"><div><p class="eyebrow">Current operations</p><h2 id="today-title">Today's recording status</h2></div><div class="dashboard-actions"><a class="button primary" href="./record.html">Record waste</a><button type="button" class="button" id="today-toggle" aria-expanded="false" aria-controls="today-locations">Show details</button></div></div>
-      <p class="muted">Today's local schedule · independent of date filters.</p>
-      <div id="today-summary" class="today-summary"></div><p id="today-warning" class="muted" hidden></p><div id="today-locations" hidden></div>
+      <div class="dash-heading"><div><p class="eyebrow">Current operations</p><h2 id="today-title">Recording status</h2></div><div class="dashboard-actions"><a class="button primary" href="./record.html">Record waste</a><button type="button" class="button" id="today-toggle" aria-expanded="false" aria-controls="today-locations">Show details</button></div></div>
+      <p class="muted" id="week-scope">This week · local schedules · independent of analysis dates.</p>
+      <div id="today-summary" class="week-summary" role="status" aria-live="polite"></div><p id="today-warning" class="muted" hidden></p><div id="today-locations" hidden></div>
     </section>
     <div id="analysis-content" hidden>
-      <div class="dash-heading"><div><h2>Performance overview</h2><p id="dash-scope" class="muted"></p></div><div class="dashboard-actions"><button type="button" class="button" id="report-print" disabled>Print / Save PDF</button></div></div>
+      <div class="dash-heading"><div><h2>Performance overview</h2><p id="dash-scope" class="muted"></p><p id="dash-comparison-scope" class="muted"></p></div><div class="dashboard-actions"><button type="button" class="button" id="report-print" disabled>Print / Save PDF</button></div></div>
       <div class="metric-grid dash-metrics">
         <section class="panel metric kpi-card"><div class="kpi-heading"><h3>Total waste cost</h3><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div><strong id="metric-cost" class="kpi-value">—</strong><p id="metric-cost-note" class="kpi-insight"></p><p id="metric-cost-context" class="kpi-context"></p></section>
         <section class="panel metric kpi-card"><div class="kpi-heading"><h3>Waste per period</h3><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15v-4m4 4V7m4 8V9m4 6V5"/></svg></div><strong id="metric-avg-cost" class="kpi-value">—</strong><p id="metric-avg-note" class="kpi-insight"></p><p id="metric-avg-context" class="kpi-context"></p></section>

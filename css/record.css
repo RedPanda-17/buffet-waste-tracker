@@ -91,3 +91,31 @@
 #record-context #record-date {-webkit-appearance:none;appearance:none;text-align:left;}
 #record-context #record-date::-webkit-date-and-time-value {text-align:left;min-width:0;margin:0;}
 #record-context #record-date::-webkit-datetime-edit {padding:0;}
+
+/* Paper backup: generated from the same authorized catalog as the recording form. */
+#paper-log-print{display:none;}
+.late-entry-panel{border:1px solid #ebc27b;background:#fff7e5;border-radius:8px;padding:.75rem;margin-top:.6rem;}
+.late-entry-panel[hidden]{display:none;}
+.late-entry-panel label{display:block;margin:.5rem 0;}
+#paper-log{margin-top:.6rem;}
+@media print{
+ @page{size:letter portrait;margin:10mm 12mm;}
+ body.printing-paper-log{display:block!important;background:white!important;color:#111!important;margin:0!important;padding:0!important;}
+ body.printing-paper-log > :not(#paper-log-print){display:none!important;}
+ body.printing-paper-log #paper-log-print{display:block!important;margin:0;padding:0;font:9pt/1.2 Arial,sans-serif;color:#111;}
+ #paper-log-print *{box-sizing:border-box;}
+ #paper-log-print h1{font:700 18pt/1.1 Arial,sans-serif;margin:0 0 2mm;color:#111;}
+ #paper-log-print h2{font:700 11pt/1.1 Arial,sans-serif;margin:2mm 0 1mm;color:#111;}
+ #paper-log-print p{margin:1mm 0;}
+ #paper-log-print .paper-meta{display:flex;flex-wrap:wrap;gap:1mm 6mm;border-bottom:1px solid #555;padding-bottom:1mm;}
+ #paper-log-print .paper-subtitle,#paper-log-print .paper-instruction{font-size:8pt;color:#333;}
+ #paper-log-print .paper-choices{display:flex;flex-wrap:wrap;gap:1mm 4mm;margin:2mm 0;}
+ #paper-log-print table{width:100%;min-width:0!important;border-collapse:collapse;font-size:8.5pt;table-layout:auto;}
+ #paper-log-print th,#paper-log-print td{border:1px solid #777;white-space:normal;text-align:left;padding:.8mm 1.5mm;height:5.2mm;color:#111;}
+ #paper-log-print th:last-child,#paper-log-print td:last-child{width:24%;}
+ #paper-log-print tr{break-inside:avoid;}
+ #paper-log-print thead{display:table-header-group;}
+ #paper-log-print .paper-factors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6mm 3mm;margin:1.5mm 0;}
+ #paper-log-print .paper-line{height:6mm;border-bottom:1px solid #777;}
+ #paper-log-print .paper-section:last-child{break-inside:avoid;}
+}

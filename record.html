@@ -18,15 +18,15 @@
   <link rel="stylesheet" href="./css/components.css?v=34">
   <link rel="stylesheet" href="./css/pages.css">
   <link rel="stylesheet" href="./css/pwa.css?v=1">
-  <link rel="stylesheet" href="./css/record.css?v=25">
-  <script type="module" src="./js/pages/record.js?v=34"></script>
+  <link rel="stylesheet" href="./css/record.css?v=26">
+  <script type="module" src="./js/pages/record.js?v=35"></script>
 </head>
 <body data-page="record">
   <a class="skip-link" href="#main">Skip to content</a>
   <header id="app-navigation" class="app-header"><a href="./index.html">Buffet Waste Tracker</a></header>
   <section id="auth-gate" class="page-container" aria-live="polite"><div class="panel"><h1>Checking access</h1><p id="gate-message">Verifying your session and permissions…</p><a class="button" href="./index.html" id="gate-login" hidden>Return to sign in</a><button class="button" id="gate-signout" hidden>Sign out</button><noscript><p>JavaScript is required to access this application.</p></noscript></div></section>
   <main id="main" class="page-container" hidden>
-    <header class="page-heading"><p class="eyebrow">Waste collection</p><h1>Record buffet waste</h1></header>
+    <header class="page-heading"><p class="eyebrow">Waste collection</p><h1>Record buffet waste</h1><button type="button" class="button" id="paper-log" disabled>Print paper waste log</button></header>
     <p id="record-status" class="notice" role="status" aria-live="polite">Loading study configuration…</p>
     <form id="waste-form" method="post">
       <fieldset id="record-context" class="panel" disabled>
@@ -41,6 +41,11 @@
           <label>Buffet period<select id="record-period" required></select></label>
         </div>
         <p id="schedule-hint" class="muted" aria-live="polite"></p>
+        <div id="late-entry" hidden class="late-entry-panel">
+          <p class="muted">Use measured quantities from the original buffet period. Do not enter estimates for unmeasured waste.</p>
+          <label>Reason for late entry<select id="late-reason"><option value="">Select reason…</option><option value="paper">Recorded on paper</option><option value="delayed">Delayed digital entry</option><option value="other">Other reason</option></select></label>
+          <label id="late-detail-label" hidden>Details (no personal information)<input id="late-detail" maxlength="180"></label>
+        </div>
         <div id="period-status" class="period-status" aria-live="polite"></div>
       </fieldset>
       <fieldset id="record-items" class="panel" disabled>
@@ -95,6 +100,7 @@
     </dialog>
     <section id="record-receipt" class="panel" hidden aria-live="polite"></section>
   </main>
+  <article id="paper-log-print" hidden aria-label="Paper waste recording sheet"></article>
   <footer class="app-footer">Buffet Waste Tracker · Research prototype</footer>
 </body>
 </html>

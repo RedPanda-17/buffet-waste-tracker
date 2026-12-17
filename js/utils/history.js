@@ -1,3 +1,5 @@
+import {localBusinessDate} from "./recording.js";
+export function isLateEntry(log){try{return Boolean(log.submitted_at&&log.timezone_snapshot&&localBusinessDate(log.timezone_snapshot,new Date(log.submitted_at))>log.business_date);}catch{return false;}}
 export const trafficLabels={slower:"Slower than expected",as_expected:"As expected",busier:"Busier than expected",unknown:"Unknown"};
 export const shortageLabels={yes:"Yes",no:"No",unknown:"Unknown"};
 export const periodLabels={lunch:"Lunch",midday:"Midday",dinner:"Dinner"};

@@ -1,4 +1,5 @@
-import {t,localizeStatic,blankSummary,receiptCounts} from "../i18n/locale.js?v=29";
+import {t,localizeStatic,blankSummary,receiptCounts} from "../i18n/locale.js?v=36";
+import {renderPaperLog} from "../components/paper-log.js";
 import {formatDate} from "../utils/date-display.js";
 import {formatCheckpoint} from "../utils/time-display.js";
 import { initializePage } from "../core/app.js?v=34";
@@ -17,13 +18,13 @@ const contextFields=$("record-context"),itemFields=$("record-items"),observation
 let access,client,catalog,factorEditor,checklist,periods=[],loading=false,saving=false,requestId=0,dirty=false,committedContext=null,autoSelected=false,reviewing=false;
 function message(text,error=false){status.textContent=text;status.dataset.error=String(error);status.hidden=!text;}
 function selection(){return catalog?.locations.find(l=>l.id===locationSelect.value);}
-function rememberSelection(){const url=new URL(window.location.href);if(locationSelect.value)url.searchParams.set("location",locationSelect.value);else url.searchParams.delete("location");if(date.value)url.searchParams.set("date",date.value);else url.searchParams.delete("date");window.history.replaceState(null,"",url);}
+function rememberSelection(){const url=new URL(window.location.href);if(locationSelect.value)url.searchParams.set("location",locationSelect.value);else url.searchParams.delete("location");if(date.value)url.searchParams.set("date",date.value);else url.searchParams.delete("date");url.searchParams.delete("period");window.history.replaceState(null,"",url);}
 function updateControls(){
  const ready=Boolean(periods.find(p=>p.period===period.value&&!p.submitted))&&!loading&&!saving&&Boolean(catalog?.products.length&&catalog.products.length<=200);
  contextFields.disabled=!catalog||saving;
  itemFields.disabled=!ready;observationFields.disabled=!ready;
 }
-function resetObservations(){dirty=false;factorEditor=mountFactorEditor($("period-factors"),{...catalog,reasons:recordingFactors(catalog.reasons)});checklist=mountProductChecklist(rows,$("checklist-progress"),catalog.products,new Map(),{allowBlank:true});for(const input of observationFields.querySelectorAll('input[type="radio"]'))input.checked=false;$("period-notes").value="";}
+function resetObservations(){dirty=false;$("late-reason").value="";$("late-detail").value="";$("late-detail-label").hidden=true;factorEditor=mountFactorEditor($("period-factors"),{...catalog,reasons:recordingFactors(catalog.reasons)});checklist=mountProductChecklist(rows,$("checklist-progress"),catalog.products,new Map(),{allowBlank:true});for(const input of observationFields.querySelectorAll('input[type="radio"]'))input.checked=false;$("period-notes").value="";}
 function surveyValue(name){return observationFields.querySelector('input[name="'+name+'"]:checked')?.value||"";}
 function contextSnapshot(){return {location:locationSelect.value,date:date.value,period:period.value};}
 function rememberContext(){committedContext=contextSnapshot();}
@@ -39,14 +40,21 @@ for(const field of [itemFields,observationFields]){
 }
 window.addEventListener("beforeunload",event=>{if(dirty){event.preventDefault();event.returnValue="";}});
 document.addEventListener("app-language-change",event=>{if(saving||reviewing){event.preventDefault();window.alert(t("Please finish saving before changing the language."));return;}if(dirty){if(!window.confirm(t("Changing language reloads the page. Unsaved changes will be lost. Continue?"))){event.preventDefault();return;}dirty=false;}});
+function lateEntry(){const loc=selection();return Boolean(loc&&date.value&&date.value<localBusinessDate(loc.timezone));}
+function syncLateEntry(){
+ const late=lateEntry();$("late-entry").hidden=!late;$("late-reason").required=late;
+ const other=late&&$("late-reason").value==="other";$("late-detail-label").hidden=!other;$("late-detail").required=other;
+}
+$("late-reason").addEventListener("change",()=>{dirty=true;syncLateEntry();});
+$("late-detail").addEventListener("input",()=>{dirty=true;});
 function updateHint(){
  const p=periods.find(p=>p.period===period.value);const loc=selection();
  if(!p||!loc)return;
  const late=date.value<localBusinessDate(loc.timezone);
- hint.textContent=late?t("Late entry — current schedule applies."):autoSelected?t("Auto-selected. Change if needed."):"";
+ hint.textContent=late?t("Late entry — original date is retained; current schedule applies."):autoSelected?t("Auto-selected. Change if needed."):"";
 }
-async function refreshPeriods(){
- const serial=++requestId;loading=true;periods=[];autoSelected=false;period.replaceChildren(new Option(t("Loading…"),""));hint.textContent="";$("period-status").replaceChildren();updateControls();
+async function refreshPeriods(requestedPeriod=""){
+ const serial=++requestId;loading=true;periods=[];autoSelected=false;period.replaceChildren(new Option(t("Loading…"),""));hint.textContent="";syncLateEntry();$("period-status").replaceChildren();updateControls();
  const loc=selection();
  try{
   if(!loc||!date.value){period.replaceChildren(new Option(t("Select location and date"),""));return;}
@@ -63,9 +71,14 @@ async function refreshPeriods(){
   else if(!periods.length)hint.textContent=t("No recordings scheduled.");
   else if(periods.every(p=>p.submitted))hint.textContent=t("All periods submitted.");
   else {
-   const suggested=suggestRecordingPeriod(periods,date.value,loc.timezone);
-   if(suggested){period.value=suggested;autoSelected=true;updateHint();}
-   else hint.textContent=data.override?t("Date-specific schedule."):"";
+   if(requestedPeriod){
+    if(periods.some(p=>p.period===requestedPeriod&&!p.submitted)){period.value=requestedPeriod;updateHint();}
+    else hint.textContent=t("Requested period is no longer available. Verify the date and period.");
+   }else{
+    const suggested=suggestRecordingPeriod(periods,date.value,loc.timezone);
+    if(suggested){period.value=suggested;autoSelected=true;updateHint();}
+    else hint.textContent=data.override?t("Date-specific schedule."):"";
+   }
   }
  }catch(error){if(serial===requestId){period.replaceChildren(new Option(t("Unable to load periods"),""));message(t("Unable to load schedule: ")+error.message,true);}}
  finally{if(serial===requestId){loading=false;rememberContext();updateControls();}}
@@ -91,12 +104,21 @@ $("blank-review-confirm").addEventListener("click",()=>$("blank-review").close("
 form.addEventListener("submit",async event=>{
  event.preventDefault();if(saving||loading||reviewing)return;
  const p=periods.find(x=>x.period===period.value&&!x.submitted);if(!p)return;
- let items,blanks;
+ let items,blanks,notes;
  try{
   ({items,blanks}=checklist.readForReview());
   if(!items.length||!items.some(e=>e.quantity>0))throw new Error(t("At least one product must have recorded waste. If there truly was no waste, contact your administrator."));
   if(!validSurveyChoices(surveyValue("traffic"),surveyValue("shortage")))throw new Error(t("Select guest traffic and shortages."));
-  if(!$("period-notes").value.trim())throw new Error(t("Briefly describe what impacted buffet operations."));
+  notes=$("period-notes").value.trim();
+  if(!notes)throw new Error(t("Briefly describe what impacted buffet operations."));
+  if(lateEntry()){
+   if(blanks.length)throw new Error(t("For a historical entry, enter every measured quantity, including confirmed zeros. Unmeasured waste must not be estimated."));
+   const reasons={paper:"Recorded on paper",delayed:"Delayed digital entry",other:"Other reason"};
+   const reason=reasons[$("late-reason").value],detail=$("late-detail").value.trim();
+   if(!reason||($("late-reason").value==="other"&&!detail))throw new Error(t("Enter the reason for the late entry."));
+   notes="["+t("Late entry")+": "+t(reason)+($("late-reason").value==="other"?"; "+detail:"")+"]\n"+notes;
+   if(notes.length>5000)throw new Error(t("Observations and late-entry reason must total 5000 characters or fewer."));
+  }
  }catch(error){message(t(error.message),true);status.scrollIntoView({block:"nearest"});return;}
  if(blanks.length){
   reviewing=true;
@@ -104,7 +126,7 @@ form.addEventListener("submit",async event=>{
   try{confirmed=await confirmBlankItems(blanks);}catch(error){message(t("Unable to open review. Please try again."),true);}finally{reviewing=false;}
   if(!confirmed){checklist.focusFirstBlank();return;}
  }
- const payload={p_location_id:locationSelect.value,p_business_date:date.value,p_period:p.period,p_traffic:surveyValue("traffic"),p_shortage:surveyValue("shortage"),p_notes:$("period-notes").value.trim(),p_zero_waste:false,p_entries:items,p_factor_ids:factorEditor.read()};
+ const payload={p_location_id:locationSelect.value,p_business_date:date.value,p_period:p.period,p_traffic:surveyValue("traffic"),p_shortage:surveyValue("shortage"),p_notes:notes,p_zero_waste:false,p_entries:items,p_factor_ids:factorEditor.read()};
  saving=true;updateControls();message(t("Saving waste log…"));
  let saved=false;
  try{
@@ -128,12 +150,22 @@ async function start(){
   for(const loc of catalog.locations)locationSelect.add(new Option(loc.name,loc.id));
   if(!catalog.locations.length){message(t("No active locations are assigned to this account. Ask the study administrator."),true);return;}
   const params=new URLSearchParams(window.location.search);const previous=params.get("location");
-  if(catalog.locations.some(l=>l.id===previous))locationSelect.value=previous;else if(catalog.locations.length===1)locationSelect.value=catalog.locations[0].id;
+  const requestedAvailable=Boolean(previous&&catalog.locations.some(l=>l.id===previous));
+  if(requestedAvailable)locationSelect.value=previous;else if(!previous&&catalog.locations.length===1)locationSelect.value=catalog.locations[0].id;
   const loc=selection();if(loc){date.max=localBusinessDate(loc.timezone);const previousDate=params.get("date");date.value=previousDate&&/^\d{4}-\d{2}-\d{2}$/.test(previousDate)&&previousDate<=date.max?previousDate:date.max;}
   if(!catalog.products.length)message(t("No active products are configured. Ask the administrator to configure products before recording waste."),true);
   else if(catalog.products.length>200)message(t("Too many configured products. Ask the administrator to review the catalog."),true);
+  else if(previous&&!requestedAvailable)message(t("Requested location is unavailable. Select an active assigned location."),true);
   else message("");
-  resetObservations();await refreshPeriods();
+  $("paper-log").disabled=!catalog.products.length||catalog.products.length>200;resetObservations();await refreshPeriods(requestedAvailable?params.get("period")||"":"");
  }catch(error){message(t("Unable to load recording configuration: ")+error.message,true);}
 }
+$("paper-log").addEventListener("click",()=>{
+ if(!catalog?.products.length)return;
+ const root=$("paper-log-print");
+ // A blank, reusable paper form. Selected restaurant is included but date/period stay blank.
+ renderPaperLog(root,catalog,{location:selection()?.name});
+ root.hidden=false;document.body.classList.add("printing-paper-log");
+ try{window.print();}finally{document.body.classList.remove("printing-paper-log");root.hidden=true;}
+});
 void start();

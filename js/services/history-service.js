@@ -10,7 +10,7 @@ export async function loadHistoryLocations(client) {
     rows.push(...data);if(data.length<500)return rows;
   }
 }
-const analysisFields="id,location_name_snapshot,business_date,period,traffic_observation,shortage_observation,period_notes,period_factors,zero_waste,waste_entries(product_id,product_name_snapshot,category_name_snapshot,unit_snapshot,count_label_snapshot,quantity,reason_name_snapshot)";
+const analysisFields="id,location_id,location_name_snapshot,business_date,period,checkpoint_at_snapshot,traffic_observation,shortage_observation,period_notes,period_factors,zero_waste,waste_entries(product_id,product_name_snapshot,category_name_snapshot,unit_snapshot,count_label_snapshot,quantity,reason_name_snapshot)";
 const priorFields=analysisFields;
 export const isDemoLocation=l=>/^demo\s*-/i.test(l.name);
 export const reportingLocations=(locations,access)=>locations.filter(l=>access.isAdmin||!isDemoLocation(l));
