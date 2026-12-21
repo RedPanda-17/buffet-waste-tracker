@@ -1,4 +1,4 @@
-import {t,language,changeLanguage} from "../i18n/locale.js?v=29";
+import {t,language,changeLanguage} from "../i18n/locale.js?v=40";
 import {canOpenPage,landingPage,hasManagerAccess} from "../utils/access.js?v=18";
 const routes = [["dashboard","Dashboard"],["record","Record waste"],["history","History"],["admin","Administration"]];
 const cleanups = new WeakMap();
@@ -28,6 +28,7 @@ function accountControls(role,onSignOut,cls){
  for(const [code,label] of [["en","English"],["es","Español"]]){
   const button=element("button","profile-option",label);button.type="button";button.lang=code;button.setAttribute("aria-pressed",String(language===code));button.addEventListener("click",()=>{closeMenu();if(code!==language)changeLanguage(code);});menu.append(button);
  }
+ if(onSignOut){const account=element("a","profile-option",t("Change password"));account.href="./account.html";menu.append(account);}
  if(onSignOut){const button=element("button","profile-option profile-signout",t("Sign out"));button.type="button";button.addEventListener("click",()=>{closeMenu();onSignOut();});menu.append(button);}
  dismiss.addEventListener("click",closeMenu);
  details.append(dismiss,menu);

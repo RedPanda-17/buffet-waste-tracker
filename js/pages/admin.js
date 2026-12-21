@@ -1,13 +1,15 @@
-import {t,localizeStatic} from "../i18n/locale.js?v=30";
-import { initializePage } from "../core/app.js?v=34";
+import {t,localizeStatic} from "../i18n/locale.js?v=40";
+import { initializePage } from "../core/app.js?v=40";
 import { getClient } from "../core/supabase-client.js";
 import { loadConfiguration,saveConfiguration,sendWeeklyReportTest } from "../services/admin-service.js?v=7";
 import { sections } from "../components/admin-config.js?v=30";
+import { createUserManagement } from "../components/user-management.js?v=1";
 import { buildEditor,editorValues } from "../components/admin-editor.js?v=12";
 
 localizeStatic();
 const byId=id=>document.getElementById(id);
 const nav=byId("settings-nav"),status=byId("admin-status"),list=byId("settings-list"),filter=byId("settings-filter"),editor=byId("settings-editor"),form=byId("settings-form"),add=byId("settings-add"),save=byId("editor-save"),cancel=byId("editor-cancel"),fields=byId("editor-fields");
+let userManagement;
 let client,data,selected="locations",locationFilter="",original=null,controls=null,busy=false;
 function message(text,error=false){status.textContent=text;status.dataset.error=String(error);}
 function button(text,handler){const b=document.createElement("button");b.type="button";b.className="button";b.textContent=text;b.addEventListener("click",handler);return b;}
@@ -22,12 +24,18 @@ function showEditor(row=null){
 }
 function render(){
   const section=sections[selected];
+  const userTab=selected==="users";
+  byId("settings-panel").hidden=userTab;byId("user-management").hidden=!userTab;status.hidden=userTab;
   nav.replaceChildren();
   for(const [key,s] of Object.entries(sections)){
-    const b=button(s.title,()=>{if(busy)return;closeEditor();selected=key;locationFilter="";render();});
+    if(key==="location_memberships")continue;
+    const b=button(s.title,()=>{if(busy||userManagement?.isBusy())return;userManagement?.leave();closeEditor();selected=key;locationFilter="";render();});
     if(key===selected)b.setAttribute("aria-current","true");
     nav.append(b);
   }
+  const usersButton=button(t("User Management"),()=>{if(busy||userManagement?.isBusy())return;closeEditor();selected="users";render();});
+  if(userTab)usersButton.setAttribute("aria-current","true");nav.append(usersButton);
+  if(userTab){userManagement.show();return;}
   byId("settings-title").textContent=section.title;
   byId("settings-description").textContent=section.description;
   add.disabled=selected==="weekly_report_settings"&&!data.locations.some(l=>l.active&&!data.weekly_report_settings.some(r=>r.location_id===l.id));add.textContent=section.appendOnly?t("Add cost version"):t("Add new");
@@ -83,13 +91,13 @@ form.addEventListener("submit",async event=>{
     await saveConfiguration(client,selected,values,original);
     saved=true;
     closeEditor();
-    data=await loadConfiguration(client);render();message(t("Configuration saved."));
+    data=await loadConfiguration(client);userManagement=createUserManagement(byId("user-management"),client,data.locations);render();message(t("Configuration saved."));
   }catch(error){message(saved?"Saved, but the list could not refresh. Reload the page.":(t("Could not save: ")+error.message),true);}
   finally{busy=false;save.disabled=false;cancel.disabled=false;fields.disabled=false;add.disabled=!data||(selected==="weekly_report_settings"&&!data.locations.some(l=>l.active&&!data.weekly_report_settings.some(r=>r.location_id===l.id)));}
 });
 async function start(){
   const context=await initializePage("admin");if(!context?.access.isAdmin)return;
-  try{client=await getClient();data=await loadConfiguration(client);render();message(t("Configuration loaded. Select a section to manage its records."));}
+  try{client=await getClient();data=await loadConfiguration(client);userManagement=createUserManagement(byId("user-management"),client,data.locations);render();message(t("Configuration loaded. Select a section to manage its records."));}
   catch(error){message("Unable to load configuration: "+error.message,true);}
 }
 void start();

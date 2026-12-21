@@ -1,7 +1,6 @@
 const keys = {
   locations:["id"],weekly_report_settings:["location_id"],product_categories:["id"],products:["id"],product_costs:["id"],waste_reasons:["id"],
-  weekly_schedules:["location_id","iso_weekday"],schedule_exceptions:["location_id","business_date"],
-  location_memberships:["location_id","user_id"]
+  weekly_schedules:["location_id","iso_weekday"],schedule_exceptions:["location_id","business_date"]
 };
 export async function listConfiguration(client,table) {
   if (!keys[table]) throw new Error("Unknown settings table.");

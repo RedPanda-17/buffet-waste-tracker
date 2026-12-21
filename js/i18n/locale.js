@@ -1,4 +1,4 @@
-import es from "./es.js?v=35";
+import es from "./es.js?v=40";
 const key="buffet-waste-tracker-language";
 function initialLanguage(){
  if(typeof window==="undefined")return "en";
@@ -13,7 +13,7 @@ export function translate(text,locale="en"){return locale==="es"&&Object.hasOwn(
 export function t(text){return translate(text,language);}
 export function changeLanguage(next){
  if(!["en","es"].includes(next)||next===language)return;
- if(document.querySelector("#settings-editor:not([hidden]),#history-editor:not([hidden])")&&!window.confirm(t("Changing language reloads the page. Unsaved changes will be lost. Continue?")))return;
+ if(document.querySelector("#settings-editor:not([hidden]),#history-editor:not([hidden]),.user-editor:not([hidden]),.user-credential:not([hidden])")&&!window.confirm(t("Changing language reloads the page. Unsaved changes will be lost. Continue?")))return;
  if(!document.dispatchEvent(new CustomEvent("app-language-change",{cancelable:true})))return;
  const url=new URL(window.location.href);url.searchParams.set("lang",next);window.location.assign(url.href);
 }

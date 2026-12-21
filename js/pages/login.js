@@ -1,11 +1,16 @@
-import {t,localizeStatic} from "../i18n/locale.js?v=29";
+import {t,localizeStatic} from "../i18n/locale.js?v=40";
 import { getClient } from "../core/supabase-client.js";
-import { signIn,getVerifiedContext } from "../core/auth.js";
-import { renderNavigation } from "../components/navigation.js?v=34";
+import { signIn,getVerifiedContext } from "../core/auth.js?v=40";
+import { renderNavigation } from "../components/navigation.js?v=40";
 
 import {landingPage} from "../utils/access.js?v=18";
 localizeStatic();
-async function goHome(client){const ctx=await getVerifiedContext(client);if(!ctx)throw new Error("Unable to verify sign-in.");location.replace("./"+landingPage(ctx.access)+".html");}
+async function goHome(client){
+ const ctx=await getVerifiedContext(client);if(!ctx)throw new Error(t("Unable to verify sign-in."));
+ if(["invited","temporary"].includes(ctx.gate)){location.replace("./account.html");return;}
+ if(ctx.gate!=="active"||!ctx.access.allowed){await client.auth.signOut({scope:"local"});throw new Error(t("Account access restricted. Sign in again or contact the study administrator."));}
+ location.replace("./"+landingPage(ctx.access)+".html");
+}
 const form = document.querySelector("#login-form");
 const fields = document.querySelector("#login-fields");
 const email = document.querySelector("#email");
@@ -31,6 +36,11 @@ form.addEventListener("submit", async event => {
 });
 
 async function start() {
+  // Supabase may fall back to the configured site URL. Forward only Auth callback URLs.
+  const hash=new URLSearchParams(location.hash.slice(1)),query=new URLSearchParams(location.search);
+  if(hash.has("access_token")||hash.has("error")||query.has("token_hash")||query.has("code")||query.has("error")){
+    location.replace("./account.html"+location.search+location.hash);return;
+  }
   try {
     const client = await getClient();
     const { data, error } = await client.auth.getSession();
@@ -42,6 +52,7 @@ async function start() {
     fields.disabled = false;
   } catch (error) {
     status.textContent = error.message || t("Application connection unavailable.");
+    fields.disabled=false;
   }
 }
 void start();

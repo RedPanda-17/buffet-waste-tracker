@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#245b46">
+  <meta name="application-name" content="Waste Tracker">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Waste Tracker">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="./manifest.webmanifest?v=1">
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; connect-src 'self' https://naeqwzjnanypxneacmzg.supabase.co wss://naeqwzjnanypxneacmzg.supabase.co https://cdn.jsdelivr.net; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Set password | Buffet Waste Tracker</title>
+  <link rel="stylesheet" href="./css/variables.css">
+  <link rel="stylesheet" href="./css/global.css">
+  <link rel="stylesheet" href="./css/components.css?v=34">
+  <link rel="stylesheet" href="./css/pages.css">
+  <link rel="stylesheet" href="./css/pwa.css?v=1">
+  <script type="module" src="./js/pages/account.js?v=40"></script>
+</head>
+<body data-page="account">
+  <header id="app-navigation" class="app-header"><a href="./index.html">Buffet Waste Tracker</a></header>
+  <main id="main" class="page-container">
+    <section class="panel welcome">
+      <h1>Set password</h1>
+      <p id="account-email" class="muted"></p>
+      <p>Choose a password with at least 12 characters. You will sign in again after saving it.</p>
+      <form id="account-form" method="post" hidden>
+        <fieldset id="account-fields" disabled>
+          <label>New password<input id="new-password" type="password" autocomplete="new-password" required minlength="12" maxlength="72"></label>
+          <label>Confirm password<input id="confirm-password" type="password" autocomplete="new-password" required minlength="12" maxlength="72"></label>
+          <button class="button primary" type="submit">Save password</button>
+        </fieldset>
+      </form>
+      <p id="account-status" class="notice" role="status" aria-live="polite">Verifying your session and permissions…</p>
+      <button type="button" id="account-return" class="button">Return to sign in</button>
+    </section>
+  </main>
+  <footer class="app-footer">Buffet Waste Tracker</footer>
+</body></html>

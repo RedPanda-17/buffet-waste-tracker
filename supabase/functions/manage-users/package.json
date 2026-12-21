@@ -1,0 +1,8 @@
+{
+  "name": "buffet-waste-user-management-edge",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@supabase/supabase-js": "2.120.0"
+  }
+}

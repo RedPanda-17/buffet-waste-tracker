@@ -1,7 +1,7 @@
-import {t} from "../i18n/locale.js?v=29";
-import { renderNavigation } from "../components/navigation.js?v=34";
+import {t} from "../i18n/locale.js?v=40";
+import { renderNavigation } from "../components/navigation.js?v=40";
 import { getClient } from "./supabase-client.js";
-import { getVerifiedContext, signOut } from "./auth.js";
+import { getVerifiedContext, signOut } from "./auth.js?v=40";
 import { canOpenPage,landingPage } from "../utils/access.js?v=18";
 
 export async function initializePage(page) {
@@ -38,6 +38,10 @@ export async function initializePage(page) {
         location.replace("./index.html");
         return null;
       }
+      if (["invited","temporary"].includes(context.gate)) {
+        lock(t("Password setup required."));location.replace("./account.html");return null;
+      }
+      if(context.gate!=="active"){lock(t("Account access restricted. Sign in again or contact the study administrator."));return null;}
       if (!canOpenPage(context.access, page)) {
         lock(context.access.allowed ? t("This page is not available to your role.") : t("Your account has not been assigned to this study. Contact the study administrator."));
         if(context.access.allowed&&landingPage(context.access)==="record"){location.replace("./record.html");return null;}

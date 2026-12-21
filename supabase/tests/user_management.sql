@@ -1,0 +1,67 @@
+-- Run on local/staging only as DB owner. All fixture data rolls back.
+do $test$
+declare a uuid:=gen_random_uuid(); m uuid:=gen_random_uuid(); r uuid:=gen_random_uuid();
+ loc_a uuid:=gen_random_uuid(); loc_b uuid:=gen_random_uuid(); old_session uuid:=gen_random_uuid();
+ new_session uuid:=gen_random_uuid(); latest_session uuid:=gen_random_uuid(); invite_session uuid:=gen_random_uuid(); invited uuid:=gen_random_uuid(); rev integer; n integer;
+begin
+ begin
+  insert into auth.users(id,email_confirmed_at,is_anonymous) values(a,now(),false),(m,now(),false),(r,now(),false),(invited,now(),false);
+  insert into public.study_admins(user_id) values(a);
+  insert into public.locations(id,name) values(loc_a,'Account fixture A '||a),(loc_b,'Account fixture B '||a);
+  insert into public.location_memberships(location_id,user_id,role,active) values(loc_a,m,'manager',true),(loc_b,r,'recorder',true);
+  insert into auth.sessions(id,user_id,created_at) values(old_session,m,clock_timestamp()-interval '1 day');
+  perform set_config('request.jwt.claim.sub',m::text,true);
+  perform set_config('request.jwt.claims',json_build_object('sub',m,'role','authenticated','session_id',old_session)::text,true);
+  execute 'set local role authenticated';
+  if public.account_gate()<>'active' or (select count(*) from public.locations)<>1 then raise exception 'Legacy access changed'; end if;
+  begin perform public.apply_account_change(m,m,0,'edit','Attack','active','[]'::jsonb);raise exception 'RPC privilege escalation';exception when insufficient_privilege then null;end;
+  begin update public.account_profiles set status='active';raise exception 'Direct profile update allowed';exception when insufficient_privilege then null;end;
+  execute 'reset role';
+  execute 'set local role service_role';
+  rev:=public.apply_account_change(a,m,0,'edit','Test manager','active',jsonb_build_array(jsonb_build_object('location_id',loc_a,'role','manager'),jsonb_build_object('location_id',loc_b,'role','recorder')));
+  if rev<>1 then raise exception 'Initial revision incorrect';end if;
+  begin perform public.apply_account_change(a,a,0,'deactivate','Admin',null,null);raise exception 'Administrator deactivation allowed';exception when insufficient_privilege then null;end;
+  begin perform public.apply_account_change(r,m,rev,'deactivate','Attack',null,null);raise exception 'Non-admin mutation allowed';exception when insufficient_privilege then null;end;
+  rev:=public.apply_account_change(a,m,rev,'deactivate',null,null,null);
+  execute 'reset role';execute 'set local role authenticated';
+  if public.account_gate()<>'inactive' or exists(select 1 from public.locations) then raise exception 'Inactive account sees data';end if;
+  begin perform public.recording_period_status(loc_a,current_date);raise exception 'Inactive status RPC permitted';exception when insufficient_privilege then null;end;
+  begin perform public.submit_waste_log_v3(loc_a,current_date,'lunch','slower','no','test',false,'[]'::jsonb,'{}'::uuid[]);raise exception 'Inactive submission permitted';exception when insufficient_privilege then null;end;
+  begin perform public.correct_waste_log_v2(gen_random_uuid(),0,'slower','no','test',false,'[]'::jsonb,'test','{}'::uuid[]);raise exception 'Inactive correction permitted';exception when insufficient_privilege then null;end;
+  execute 'reset role';execute 'set local role service_role';
+  rev:=public.apply_account_change(a,m,rev,'temporary',null,null,null);
+  execute 'reset role';execute 'set local role authenticated';
+  if public.account_gate()<>'signin_required' then raise exception 'Old session survived password reset';end if;
+  execute 'reset role';
+  insert into auth.sessions(id,user_id,created_at) values(new_session,m,clock_timestamp()+interval '1 millisecond');
+  perform set_config('request.jwt.claims',json_build_object('sub',m,'role','authenticated','session_id',new_session)::text,true);
+  execute 'set local role authenticated';
+  if public.account_gate()<>'temporary' or exists(select 1 from public.locations) then raise exception 'Pending password user has data';end if;
+  begin perform public.recording_period_status(loc_a,current_date);raise exception 'Pending status RPC permitted';exception when insufficient_privilege then null;end;
+  execute 'reset role';execute 'set local role service_role';
+  rev:=public.apply_account_change(m,m,rev,'complete',null,null,null);
+  execute 'reset role';
+  -- Account completion invalidates old sessions and restores access on a fresh sign-in.
+  insert into auth.sessions(id,user_id,created_at) values(latest_session,m,clock_timestamp()+interval '1 second');
+  perform set_config('request.jwt.claims',json_build_object('sub',m,'role','authenticated','session_id',latest_session)::text,true);
+  execute 'set local role authenticated';
+  if public.account_gate()<>'active' or (select count(*) from public.locations)<>2 then raise exception 'Access not restored';end if;
+  begin perform 1 from public.account_audit;raise exception 'Audit unexpectedly visible';exception when insufficient_privilege then null;end;
+  execute 'reset role';execute 'set local role service_role';
+  begin perform public.apply_account_change(a,m,0,'edit','Stale','active','[]');raise exception 'Stale update accepted';exception when serialization_failure then null;end;
+  if (select count(*) from public.account_audit where target_id=m)<>4 then raise exception 'Missing audit rows';end if;
+  if (select count(*) from public.location_memberships where user_id=m and active)<>2 then raise exception 'Assignments lost';end if;
+  begin perform public.apply_account_change(a,invited,0,'create','Invite','invited',jsonb_build_array(jsonb_build_object('location_id',loc_a,'role','admin')));raise exception 'Admin role accepted';exception when invalid_parameter_value then null;end;
+  rev:=public.apply_account_change(a,invited,0,'create','Invited recorder','invited',jsonb_build_array(jsonb_build_object('location_id',loc_a,'role','recorder')));
+  execute 'reset role';
+  insert into auth.sessions(id,user_id,created_at) values(invite_session,invited,clock_timestamp()+interval '1 second');
+  perform set_config('request.jwt.claim.sub',invited::text,true);
+  perform set_config('request.jwt.claims',json_build_object('sub',invited,'role','authenticated','session_id',invite_session)::text,true);
+  execute 'set local role authenticated';
+  if public.account_gate()<>'invited' or exists(select 1 from public.locations) then raise exception 'Invitation pending access permitted';end if;
+  execute 'reset role';
+  raise exception using errcode='ZB009',message='Checks passed; rollback fixtures';
+ exception when sqlstate 'ZB009' then null;
+ end;
+end $test$;
+select 'PASS: status gates, old sessions, admin-only writes, audit, preserved assignments' as result;

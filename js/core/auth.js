@@ -9,7 +9,10 @@ export async function getVerifiedContext(client) {
   const result = await client.auth.getUser();
   if (result.error || !result.data.user) throw new Error("Unable to verify your sign-in. Sign out and try again.");
   const user = result.data.user;
-  return { user, access: await loadAccess(client, user.id) };
+  const {data:gate,error:gateError}=await client.rpc("account_gate");
+  if(gateError||!["active","invited","temporary","inactive","signin_required"].includes(gate))throw new Error("Unable to verify account status.");
+  const access=gate==="active"?await loadAccess(client,user.id):{allowed:false,isAdmin:false,memberships:[]};
+  return {user,access,gate};
 }
 
 export async function signIn(email, password) {

@@ -1,5 +1,5 @@
 import {t,localizeStatic} from "../i18n/locale.js?v=36";
-import {initializePage} from "../core/app.js?v=34";
+import {initializePage} from "../core/app.js?v=40";
 import {getClient} from "../core/supabase-client.js";
 import {loadHistoryLocations,loadHistory,reportingLocations,reportLocationIds,isDemoLocation} from "../services/history-service.js?v=19";
 import {loadWeeklyStatus} from "../services/dashboard-service.js?v=18";
