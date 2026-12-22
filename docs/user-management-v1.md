@@ -1,7 +1,13 @@
 # User Management v1
 Developed December 21, 2026; deployed December 22, 2026. Source baseline: 3664ce8013dcc8b11bd5e6ed22cde38d12499e35.
 
-## Scope
+## Username-only pilot update (v1.1)
+- The new account form requires a display name, username and one or more restaurant assignments. The server generates the temporary password; the administrator shares the username and password securely. First-login password change, resets, deactivation/reactivation, role assignment and audit remain unchanged.
+- Usernames are case-insensitive, 3–48 ASCII letters/numbers separated optionally by single periods, hyphens or underscores. They map deterministically to a reserved, non-deliverable `@bwt-pilot.invalid` Auth identifier. This allows the existing Supabase email/password engine to remain in place without real email accounts, an unauthenticated lookup endpoint, or a schema change. The UI shows the username rather than its internal identifier. Duplicate usernames are rejected.
+- Existing email-based users retain their actual email login and original UUIDs; there is no account conversion or database migration. Older clients' email-based create requests remain compatible. Username-only users cannot receive invitation/recovery emails; the administrator issues a temporary password instead. Public signups remain disabled.
+- Deploy the shared `account-identity.js` alongside `index.ts` and `validation.js` in `manage-users`, then publish the versioned frontend assets (including the shared identity module). Verify authentication/authorization and username mapping in isolated tests and check hosted files and unauthorized requests. Only the authorized administrator creates real pilot accounts. A real initial account creation and first-login test is still required.
+
+## Original v1 scope
 - Existing Administration > User access is replaced by User Management. The administrator lists named/email accounts, searches/filters by status, creates manager/recorder accounts, edits display name and per-restaurant roles, requests recovery emails, issues temporary credentials, deactivates/reactivates and reviews audited operations.
 - Existing study administrators remain protected and provisioned privately in Supabase. No public registration, new administrator creation, hard deletion, or manager delegation. Email addresses are read-only after creation; identity email changes require the verified Auth process.
 - Temporary password creation is the default for this release; email invitations and reset emails are disabled until Auth SMTP is configured and tested. Enable via the Edge Function secret `ACCOUNT_EMAIL_ENABLED=true` only after confirming delivery. A temporary password is generated on the server with cryptographic randomness, shown once, and may be shared using a secure channel. The administrator must verify control of the target email address when choosing this method; it confirms the address administratively.

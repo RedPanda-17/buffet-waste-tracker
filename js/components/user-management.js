@@ -1,7 +1,8 @@
-import {t,language} from "../i18n/locale.js?v=40";
+import {t,language} from "../i18n/locale.js?v=41";
+import {normalizeUsername,USERNAME_HELP} from "../../supabase/functions/manage-users/account-identity.js?v=1";
 import {manageUsers} from "../services/user-service.js?v=1";
 const statusText={active:"Active",invited:"Invited",temporary:"Password change required",inactive:"Inactive"};
-const errors={email_not_configured:"Email setup is not configured. Issue a temporary password instead.",invalid_name:"Enter a valid name.",invalid_email:"Enter a valid email address.",invalid_assignments:"Choose valid restaurant assignments.",invalid_password:"Choose a different password with at least 12 characters.",account_changed:"This account changed. Reload the list before trying again.",protected_admin:"Study administrators are managed separately.",invite_failed:"Invitation could not be sent. Check Auth email configuration and reload the list.",create_failed:"Account could not be created. Check whether the email already exists.",created_assignment_failed:"An account may have been created without access. Reload the list and finish its setup or issue a new temporary password.",blocked_ban_failed:"Application access is blocked, but the sign-in ban could not be confirmed. Retry deactivation.",blocked_password_failed:"Application access is blocked, but the temporary password could not be issued. Retry.",email_failed:"Email could not be sent. Check email delivery settings or try again later.",account_limit:"Pilot account limit reached. Contact the administrator.",inactive_account:"Reactivate the account before sending a password reset.",operation_failed:"The operation could not be confirmed. Reload the list before retrying.",forbidden:"Administrator access could not be verified. Sign in again."};
+const errors={invalid_username:USERNAME_HELP,username_taken:"That username is already in use. Choose another.",email_not_configured:"Email setup is not configured. Issue a temporary password instead.",invalid_name:"Enter a valid name.",invalid_email:"Enter a valid email address.",invalid_assignments:"Choose valid restaurant assignments.",invalid_password:"Choose a different password with at least 12 characters.",account_changed:"This account changed. Reload the list before trying again.",protected_admin:"Study administrators are managed separately.",invite_failed:"Invitation could not be sent. Check Auth email configuration and reload the list.",create_failed:"Account could not be created. Check whether the username already exists.",created_assignment_failed:"An account may have been created without access. Reload the list and finish its setup or issue a new temporary password.",blocked_ban_failed:"Application access is blocked, but the sign-in ban could not be confirmed. Retry deactivation.",blocked_password_failed:"Application access is blocked, but the temporary password could not be issued. Retry.",email_failed:"Email could not be sent. Check email delivery settings or try again later.",account_limit:"Pilot account limit reached. Contact the administrator.",inactive_account:"Reactivate the account before sending a password reset.",operation_failed:"The operation could not be confirmed. Reload the list before retrying.",forbidden:"Administrator access could not be verified. Sign in again."};
 function el(tag,text,cls){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node;}
 function button(text,fn,cls="button"){const node=el("button",t(text),cls);node.type="button";node.addEventListener("click",fn);return node;}
 function label(text,control){const node=el("label",t(text));node.append(control);return node;}
@@ -24,9 +25,11 @@ export function createUserManagement(root,client,locations){
  root.replaceChildren(heading,notice,credential,filters,list,editor,activity);
  const say=(message,error=false)=>{notice.textContent=t(message);notice.dataset.error=String(error);};
  function clearCredential(){credential.replaceChildren();credential.hidden=true;}
- function reveal(password){
+ function reveal(password,login){
   clearCredential();const value=field("text",password,72);value.readOnly=true;value.autocomplete="off";
-  credential.append(el("h3",t("Temporary password")),el("p",t("Share this password securely. It is shown only once and must be changed at first sign-in.")),value,button("Copy password",async()=>{try{await navigator.clipboard.writeText(value.value);say("Password copied.");}catch{value.select();say("Select and copy the password manually.");}}),button("Dismiss",clearCredential));credential.hidden=false;credential.scrollIntoView({block:"nearest"});
+  credential.append(el("h3",t("Temporary password")),el("p",t("Share this password securely. It is shown only once and must be changed at first sign-in.")));
+  if(login)credential.append(el("p",t("Sign-in name")+": "+login));
+  credential.append(value,button("Copy password",async()=>{try{await navigator.clipboard.writeText(value.value);say("Password copied.");}catch{value.select();say("Select and copy the password manually.");}}),button("Dismiss",clearCredential));credential.hidden=false;credential.scrollIntoView({block:"nearest"});
  }
  function disable(value){busy=value;for(const node of root.querySelectorAll("button,input,select"))node.disabled=value;create.disabled=value||!loaded;}
  async function load(){
@@ -41,7 +44,7 @@ export function createUserManagement(root,client,locations){
   clearCredential();disable(true);say("Saving account…");
   try{
    const response=await manageUsers(client,body);
-   if(response.temporary_password)reveal(response.temporary_password);
+   if(response.temporary_password)reveal(response.temporary_password,response.login||body.username||users.find(u=>u.id===body.user_id)?.username||users.find(u=>u.id===body.user_id)?.email);
    close();activity.hidden=true;
    try{const data=await manageUsers(client,{action:"list"});users=data.users;emailSetupEnabled=data.email_setup_enabled===true;render();say("Account operation completed.");}
    catch{say("Saved, but the list could not refresh. Reload the page.",true);}
@@ -50,11 +53,11 @@ export function createUserManagement(root,client,locations){
  }
  function render(){
   list.replaceChildren();const query=search.value.trim().toLowerCase();
-  const rows=users.filter(u=>(statusFilter.value==="all"||statusFilter.value===u.status)&&[u.name,u.email,...u.assignments.map(a=>locations.find(l=>l.id===a.location_id)?.name||"")].join(" ").toLowerCase().includes(query)).sort((a,b)=>Number(b.protected_admin)-Number(a.protected_admin)||a.name.localeCompare(b.name));
+  const rows=users.filter(u=>(statusFilter.value==="all"||statusFilter.value===u.status)&&[u.name,u.username,u.email,...u.assignments.map(a=>locations.find(l=>l.id===a.location_id)?.name||"")].join(" ").toLowerCase().includes(query)).sort((a,b)=>Number(b.protected_admin)-Number(a.protected_admin)||a.name.localeCompare(b.name));
   if(!rows.length){list.append(el("p",t("No matching accounts."),"empty"));return;}
   for(const u of rows){
    const card=el("article",undefined,"user-card");const title=el("div",undefined,"user-card-heading");
-   const identity=el("div");identity.append(el("strong",u.name),el("p",u.email,"muted"));
+   const identity=el("div");identity.append(el("strong",u.name),el("p",u.username||u.email,"muted"));
    title.append(identity,el("span",t(u.protected_admin?"Study administrator":statusText[u.status]||"Unknown"),"status-pill"+(u.status==="inactive"?" inactive":"")));
    const assignments=el("p",u.protected_admin?t("All locations"):u.assignments.map(a=>(locations.find(l=>l.id===a.location_id)?.name||t("Unknown location"))+" · "+t(a.role==="manager"?"Manager":"Recorder")).join(" / ")||t("No assigned restaurants"),"user-assignments");
    card.append(title,assignments);
@@ -72,9 +75,9 @@ export function createUserManagement(root,client,locations){
   editor.append(el("h3",t(u?"Manage account":"Create user")));
   const form=el("form");form.method="post";
   const name=field("text",u?.name||"",120);name.required=true;name.autocomplete="off";form.append(label("Full name",name));
-  let email,method;
-  if(u){form.append(el("p",u.email,"muted"));}
-  else{email=field("email");email.required=true;email.autocomplete="off";form.append(label("Email address",email));if(emailSetupEnabled){method=select([["temporary","Create temporary password"],["invite","Send email invitation"]],"temporary");form.append(label("Account setup method",method));}}
+  let username;
+  if(u){form.append(el("p",u.username||u.email,"muted"));}
+  else{username=field("text","",48);username.required=true;username.autocomplete="off";username.autocapitalize="none";username.spellcheck=false;username.placeholder="orangecity.manager";form.append(label("Username",username),el("p",t(USERNAME_HELP),"muted"));}
   const assignmentGroup=el("fieldset");assignmentGroup.className="user-assignment-grid";assignmentGroup.append(el("legend",t("Restaurant permissions")));
   const controls=[];
   for(const loc of locations.filter(l=>l.active||u?.assignments.some(a=>a.location_id===l.id)).sort((a,b)=>a.name.localeCompare(b.name))){
@@ -87,14 +90,16 @@ export function createUserManagement(root,client,locations){
   form.addEventListener("submit",event=>{
    event.preventDefault();const assignments=controls.filter(([,s])=>s.value).map(([location_id,s])=>({location_id,role:s.value}));
    if(!u&&!assignments.length){say("Assign at least one restaurant.",true);return;}
-   const body=u?{action:"edit",...target(u),name:name.value.trim(),assignments}:{action:"create",name:name.value.trim(),email:email.value.trim(),method:method?.value||"temporary",assignments};
+   let normalized;
+   if(!u){try{normalized=normalizeUsername(username.value);}catch{say(USERNAME_HELP,true);username.focus();return;}}
+   const body=u?{action:"edit",...target(u),name:name.value.trim(),assignments}:{action:"create",name:name.value.trim(),username:normalized,method:"temporary",assignments};
    void perform(body);
   });
   editor.append(form);
   if(u){
    const security=el("div",undefined,"user-security");security.append(el("h3",t("Account security")));
    const securityActions=el("div",undefined,"editor-actions");
-   if(u.status!=="inactive"){if(emailSetupEnabled)securityActions.append(button(u.status==="invited"?"Resend invitation / setup email":"Send password reset",()=>perform({action:"email_reset",...target(u)},"Send a password setup or reset email to this user?")));securityActions.append(button("Issue temporary password",()=>perform({action:"temporary",...target(u)},"Replace the current password and require a new sign-in?")),button("Deactivate account",()=>perform({action:"deactivate",...target(u)},"Deactivate this account and block restaurant access?")));}
+   if(u.status!=="inactive"){if(emailSetupEnabled&&!u.username)securityActions.append(button(u.status==="invited"?"Resend invitation / setup email":"Send password reset",()=>perform({action:"email_reset",...target(u)},"Send a password setup or reset email to this user?")));securityActions.append(button("Issue temporary password",()=>perform({action:"temporary",...target(u)},"Replace the current password and require a new sign-in?")),button("Deactivate account",()=>perform({action:"deactivate",...target(u)},"Deactivate this account and block restaurant access?")));}
    else securityActions.append(button("Reactivate with temporary password",()=>perform({action:"temporary",...target(u)},"Reactivate this account with a new temporary password?")),button("Retry deactivation",()=>perform({action:"deactivate",...target(u)},"Deactivate this account and block restaurant access?")));
    security.append(securityActions);editor.append(security);
   }

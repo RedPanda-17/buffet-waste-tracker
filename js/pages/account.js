@@ -1,4 +1,5 @@
-import {t,localizeStatic} from "../i18n/locale.js?v=40";
+import {t,localizeStatic} from "../i18n/locale.js?v=41";
+import {displayLogin} from "../../supabase/functions/manage-users/account-identity.js?v=1";
 import {getClient} from "../core/supabase-client.js";
 import {getVerifiedContext} from "../core/auth.js?v=40";
 import {renderNavigation} from "../components/navigation.js?v=40";
@@ -26,7 +27,7 @@ async function start(){
   context=await getVerifiedContext(client);
   if(!context||!["active","invited","temporary"].includes(context.gate)){say("Account access restricted. Sign in again or contact the study administrator.");return;}
   if(context.gate==="active"&&!context.access.allowed){say("Your account has not been assigned to this study. Contact the study administrator.");return;}
-  email.textContent=context.user.email||"";form.hidden=false;fields.disabled=false;say("Enter your new password.");
+  email.textContent=displayLogin(context.user.email);form.hidden=false;fields.disabled=false;say("Enter your new password.");
  }catch{say("Unable to verify account status.");}
 }
 form.addEventListener("submit",async event=>{

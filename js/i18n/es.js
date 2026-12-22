@@ -1,6 +1,13 @@
 export default {
   "User Management": "Administración de usuarios",
   "Create accounts and manage restaurant access.": "Cree cuentas y administre el acceso a restaurantes.",
+  "Username": "Nombre de usuario",
+  "Username or email": "Nombre de usuario o correo electrónico",
+  "Sign-in name": "Nombre de inicio de sesión",
+  "Use 3–48 letters, numbers, periods, hyphens or underscores. No spaces.": "Use de 3 a 48 letras, números, puntos, guiones o guiones bajos. Sin espacios.",
+  "That username is already in use. Choose another.": "Ese nombre de usuario ya está en uso. Elija otro.",
+  "Account could not be created. Check whether the username already exists.": "No se pudo crear la cuenta. Verifique si el nombre de usuario ya existe.",
+  "Sign-in failed. Check your username or email and password.": "No se pudo iniciar sesión. Verifique su nombre de usuario o correo electrónico y contraseña.",
   "Create user": "Crear usuario",
   "Refresh": "Actualizar",
   "Search users": "Buscar usuarios",

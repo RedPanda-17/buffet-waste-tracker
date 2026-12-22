@@ -1,3 +1,5 @@
+import {loginEmail} from "../../supabase/functions/manage-users/account-identity.js?v=1";
+import {t} from "../i18n/locale.js?v=41";
 import { getClient } from "./supabase-client.js";
 import { loadAccess } from "../services/access-service.js";
 
@@ -15,10 +17,12 @@ export async function getVerifiedContext(client) {
   return {user,access,gate};
 }
 
-export async function signIn(email, password) {
+export async function signIn(identifier, password) {
   const client = await getClient();
-  const { error } = await client.auth.signInWithPassword({ email: email.trim(), password });
-  if (error) throw new Error("Sign-in failed. Check your email and password or contact the study administrator.");
+  let email;
+  try { email=loginEmail(identifier); } catch { throw new Error(t("Sign-in failed. Check your username or email and password.")); }
+  const { error } = await client.auth.signInWithPassword({ email, password });
+  if (error) throw new Error(t("Sign-in failed. Check your username or email and password."));
   return client;
 }
 

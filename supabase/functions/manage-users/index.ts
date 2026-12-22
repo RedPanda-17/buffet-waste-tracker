@@ -2,6 +2,7 @@
 // The ONLY non-admin operation sets the caller's own pending password.
 import {createClient} from "npm:@supabase/supabase-js@2.120.0";
 import {UUID,nameValue,emailValue,assignmentsValue,targetValue,passwordValue,temporaryPassword,legacyStatus} from "./validation.js";
+import {usernameEmail,usernameFromEmail,isPilotEmail,displayLogin} from "./account-identity.js";
 const env=(key:string)=>Deno.env.get(key)||"";
 // The pilot uses temporary credentials. Only enable email flows after SMTP is configured and tested.
 const emailSetupEnabled=env("ACCOUNT_EMAIL_ENABLED")==="true";
@@ -14,7 +15,7 @@ const options={auth:{persistSession:false,autoRefreshToken:false,detectSessionIn
 function check(result:any,code="operation_failed"){if(result.error)throw Error(code);return result.data;}
 function displayName(user:any){
  const name=user.user_metadata?.full_name;
- return typeof name==="string"&&name.trim()?name.trim().slice(0,120):String(user.email||"Unnamed user").slice(0,120);
+ return typeof name==="string"&&name.trim()?name.trim().slice(0,120):String(displayLogin(user.email)||"Unnamed user").slice(0,120);
 }
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
@@ -71,7 +72,7 @@ Deno.serve(async(req:Request)=>{
    if(profiles.length>500||admins.length>500||memberships.length>=1000)return fail("account_limit",409);
    const list=users.map((u:any)=>{
     const p=profiles.find((x:any)=>x.user_id===u.id),protectedAdmin=admins.some((x:any)=>x.user_id===u.id);
-    return {id:u.id,email:u.email||"",name:p?.display_name||displayName(u),status:p?.status||legacyStatus(u),revision:p?.revision||0,protected_admin:protectedAdmin,assignments:memberships.filter((m:any)=>m.user_id===u.id&&m.active).map((m:any)=>({location_id:m.location_id,role:m.role})),last_sign_in_at:u.last_sign_in_at||null};
+    return {id:u.id,email:isPilotEmail(u.email)?"":u.email||"",username:usernameFromEmail(u.email),name:p?.display_name||displayName(u),status:p?.status||legacyStatus(u),revision:p?.revision||0,protected_admin:protectedAdmin,assignments:memberships.filter((m:any)=>m.user_id===u.id&&m.active).map((m:any)=>({location_id:m.location_id,role:m.role})),last_sign_in_at:u.last_sign_in_at||null};
    });
    return json({users:list,email_setup_enabled:emailSetupEnabled});
   }
@@ -81,13 +82,19 @@ Deno.serve(async(req:Request)=>{
    if(locations.length!==assignments.length)throw Error("invalid_assignments");
   }
   if(b.action==="create"){
-   const name=nameValue(b.name),email=emailValue(b.email),assignments=assignmentsValue(b.assignments,true);
+   const name=nameValue(b.name),assignments=assignmentsValue(b.assignments,true);
+   // New pilot accounts use usernames. Retain legacy email creation for older clients.
+   const usingUsername=b.username!==undefined;
+   if(usingUsername&&b.email!==undefined)return fail("invalid_username");
+   const email=usingUsername?usernameEmail(b.username):emailValue(b.email);
+   if(!usingUsername&&isPilotEmail(email))return fail("invalid_username");
    if(!["invite","temporary"].includes(b.method))return fail("invalid_method");
+   if(b.method==="invite"&&usingUsername)return fail("email_not_configured",409);
    if(b.method==="invite"&&!emailSetupEnabled)return fail("email_not_configured",409);
    // Refuse duplicate identities before sending mail or changing assignments.
    const existing=check(await server.auth.admin.listUsers({page:1,perPage:501}));
    if(existing.users.length>=500||(existing.total??0)>=500)return fail("account_limit",409);
-   if(existing.users.some((u:any)=>u.email?.toLowerCase()===email))return fail("create_failed",409);
+   if(existing.users.some((u:any)=>u.email?.toLowerCase()===email))return fail(usingUsername?"username_taken":"create_failed",409);
    await validateLocations(assignments);
    const locs=check(await server.from("locations").select("id").in("id",assignments.map(x=>x.location_id)).eq("active",true));
    if(locs.length!==assignments.length)return fail("invalid_assignments");
@@ -98,13 +105,13 @@ Deno.serve(async(req:Request)=>{
    }else{
     password=temporaryPassword();
     const r=await server.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{full_name:name}});
-    if(r.error||!r.data.user)return fail("create_failed");user=r.data.user;
+    if(r.error||!r.data.user)return fail(usingUsername&&["email_exists","user_already_exists"].includes(r.error?.code||"")?"username_taken":"create_failed");user=r.data.user;
    }
    // If the Auth account was created but this write fails it has NO data access.
    // Never delete the identity; an admin can find it and finish setup or reissue credentials.
    try{await apply(user.id,0,"create",name,b.method==="invite"?"invited":"temporary",assignments);}
    catch{return fail("created_assignment_failed",409);}
-   return json({ok:true,...(password?{temporary_password:password}:{})});
+   return json({ok:true,login:displayLogin(email),...(password?{temporary_password:password}:{})});
   }
   const id=targetValue(b);
   if(id===actor.id)return fail("protected_admin",403);
@@ -138,10 +145,10 @@ Deno.serve(async(req:Request)=>{
    const updated=await server.auth.admin.updateUserById(id,{password,ban_duration:"none",email_confirm:true});
    if(updated.error)return fail("blocked_password_failed",409);
    await apply(id,locked,"temporary",null,null);
-   return json({ok:true,temporary_password:password});
+   return json({ok:true,login:displayLogin(target.email),temporary_password:password});
   }
   if(b.action==="email_reset"){
-   if(!emailSetupEnabled)return fail("email_not_configured",409);
+   if(!emailSetupEnabled||isPilotEmail(target.email))return fail("email_not_configured",409);
    if(status==="inactive"||!target.email)return fail("inactive_account",409);
    // Existing unconfirmed invitees get another invitation, confirmed users a recovery email.
    const sent=target.email_confirmed_at
@@ -154,7 +161,7 @@ Deno.serve(async(req:Request)=>{
   return fail("invalid_action");
  }catch(error){
   const code=error instanceof Error?error.message:"operation_failed";
-  const safe=["invalid_name","invalid_email","invalid_assignments","invalid_target","invalid_password","account_changed","access_unavailable","operation_failed","account_not_found"];
+  const safe=["invalid_username","invalid_name","invalid_email","invalid_assignments","invalid_target","invalid_password","account_changed","access_unavailable","operation_failed","account_not_found"];
   return fail(safe.includes(code)?code:"operation_failed",code==="account_changed"?409:400);
  }
 });

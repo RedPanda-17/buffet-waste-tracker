@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {assignmentsValue,nameValue,emailValue,passwordValue,temporaryPassword,targetValue} from "../supabase/functions/manage-users/validation.js";
+import {usernameEmail,usernameFromEmail,normalizeUsername,isPilotEmail,loginEmail,displayLogin,USERNAME_HELP} from "../supabase/functions/manage-users/account-identity.js";
 import {parseAccountLink} from "../js/utils/account-link.js";
 import {getVerifiedContext} from "../js/core/auth.js";
 import {translate} from "../js/i18n/locale.js";
@@ -36,3 +37,34 @@ test("failed or unknown account gate fails closed",async()=>{
  await assert.rejects(getVerifiedContext(client),/Unable to verify account status/);
 });
 test("account management labels are localized",()=>{assert.equal(translate("User Management","es"),"Administración de usuarios");assert.notEqual(translate("Password change required","es"),"Password change required");});
+
+test("username identifiers resolve consistently for account creation and password sign-in",()=>{
+ const alias="orangecity.manager@bwt-pilot.invalid";
+ assert.equal(normalizeUsername(" OrangeCity.Manager "),"orangecity.manager");
+ assert.equal(usernameEmail("OrangeCity.Manager"),alias);
+ assert.equal(loginEmail("ORANGECITY.MANAGER"),alias);
+ assert.equal(usernameFromEmail(alias),"orangecity.manager");
+ assert.equal(displayLogin(alias),"orangecity.manager");
+ assert.equal(usernameFromEmail(alias.toUpperCase()),"orangecity.manager");
+ assert.ok(isPilotEmail(alias));
+ assert.equal(usernameEmail("a_B-1"),"a_b-1@bwt-pilot.invalid");
+});
+test("legacy email logins remain unchanged and are not mistaken for pilot usernames",()=>{
+ const original=" Legacy.User@example.com ";
+ assert.equal(loginEmail(original),original.trim());
+ assert.equal(displayLogin(original.trim()),original.trim());
+ assert.equal(usernameFromEmail(original.trim()),null);
+ assert.equal(isPilotEmail("test@bwt-pilot.invalid.example.com"),false);
+});
+test("invalid or ambiguous usernames are refused before authentication",()=>{
+ for(const invalid of [null,42,"","ab","a".repeat(49),"abc@domain.com","abc def",".abc","abc.","abc..def","abc/def","ñora","abc+def"]){
+  assert.throws(()=>normalizeUsername(invalid),/invalid_username/);
+  assert.throws(()=>usernameEmail(invalid),/invalid_username/);
+ }
+ assert.equal(normalizeUsername("a".repeat(48)),"a".repeat(48));
+ assert.throws(()=>loginEmail("abc def"),/invalid_username/);
+ assert.equal(usernameFromEmail("abc..def@bwt-pilot.invalid"),null);
+});
+test("username workflow labels and validation are localized",()=>{
+ for(const label of ["Username","Username or email","Sign-in name",USERNAME_HELP,"That username is already in use. Choose another."])assert.notEqual(translate(label,"es"),label);
+});
