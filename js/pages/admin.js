@@ -3,7 +3,7 @@ import { initializePage } from "../core/app.js?v=40";
 import { getClient } from "../core/supabase-client.js";
 import { loadConfiguration,saveConfiguration,sendWeeklyReportTest } from "../services/admin-service.js?v=7";
 import { sections } from "../components/admin-config.js?v=30";
-import { createUserManagement } from "../components/user-management.js?v=1";
+import { createUserManagement } from "../components/user-management.js?v=2";
 import { buildEditor,editorValues } from "../components/admin-editor.js?v=12";
 
 localizeStatic();

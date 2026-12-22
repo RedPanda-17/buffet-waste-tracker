@@ -62,6 +62,7 @@ export default {
   "Choose a different password with at least 12 characters.": "Elija una contraseña diferente de al menos 12 caracteres.",
   "This account changed. Reload the list before trying again.": "Esta cuenta cambió. Actualice la lista antes de volver a intentarlo.",
   "Study administrators are managed separately.": "Los administradores del estudio se gestionan por separado.",
+  "Email setup is not configured. Issue a temporary password instead.": "El correo electrónico no está configurado. Emita una contraseña temporal.",
   "Invitation could not be sent. Check Auth email configuration and reload the list.": "No se pudo enviar la invitación. Revise la configuración del correo de autenticación y actualice la lista.",
   "Account could not be created. Check whether the email already exists.": "No se pudo crear la cuenta. Compruebe si el correo ya existe.",
   "An account may have been created without access. Reload the list and finish its setup or issue a new temporary password.": "Es posible que se haya creado una cuenta sin acceso. Actualice la lista y complete su configuración o emita una nueva contraseña temporal.",
