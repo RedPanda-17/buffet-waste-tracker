@@ -40,6 +40,6 @@ Open http://localhost:8000. **The checked-in client configuration targets the ex
 
 The source repository is public. Never commit secret keys, tokens, credentials, real restaurant records, recipient lists, private cost values or exports. Account access and data authorization are enforced by Supabase, not by hiding HTML. Company IT/security review, support ownership, and tested independent backup/recovery are required before broader production use. Retain the prototype and its requirements if another platform eventually replaces it.
 
-## User Management v1 release candidate
+## User Management v1
 
-See [User Management v1 release and verification guide](docs/user-management-v1.md) before applying the new migration or deploying the new function/frontend. This is a development update, not a live deployment.
+User Management v1 is deployed on the existing pilot. Account creation uses temporary passwords with mandatory first-login password change; email invitations/recovery are disabled until SMTP delivery is configured and verified. See the [User Management v1 release and verification guide](docs/user-management-v1.md) for the deployed migration, testing and recovery details.

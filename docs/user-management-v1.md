@@ -1,5 +1,5 @@
-# User Management v1 — release candidate
-Date: December 21, 2026. Source baseline: 3664ce8013dcc8b11bd5e6ed22cde38d12499e35.
+# User Management v1
+Developed December 21, 2026; deployed December 22, 2026. Source baseline: 3664ce8013dcc8b11bd5e6ed22cde38d12499e35.
 
 ## Scope
 - Existing Administration > User access is replaced by User Management. The administrator lists named/email accounts, searches/filters by status, creates manager/recorder accounts, edits display name and per-restaurant roles, requests recovery emails, issues temporary credentials, deactivates/reactivates and reviews audited operations.
@@ -17,7 +17,7 @@ Date: December 21, 2026. Source baseline: 3664ce8013dcc8b11bd5e6ed22cde38d12499e
 - The existing weekly-waste-summary function, scheduler, catalog, historical waste/corrections, PWA manifest and dashboard calculation logic are unchanged. Existing configuration and reports remain available to the study administrator.
 - Pilot bounds: 500 accounts, 100 assignments per account, 1,000 active/inactive membership rows across the list, 50 audit records shown per account. Do not expand an unbounded list or alert on limits without reviewing usage.
 
-## Release gates — do not deploy blindly
+## Pre-release checklist for future deployments — do not deploy blindly
 1. Confirm the GitHub main branch is still the supplied source baseline; merge only the changed files if main has moved. Keep the prior commit and a verified, independently restorable database backup. Do not include private data, secrets, tokens or Auth exports in public GitHub.
 2. Target ONLY `naeqwzjnanypxneacmzg`. Inspect remote migration history and current definitions/grants. The live project has additional report/scheduler/archive migrations not bundled in this source ZIP; **do not apply the entire local migration history to production**. In particular preserve the private demo archive.
 3. Test on a separate authorized Supabase staging project with synthetic products, reasons, schedules, a manager, a recorder and an administrator. Set staging frontend config/CSP and function origin/redirect for the staging site; keep these changes separate from production source. No test mail to unapproved recipients.
@@ -32,13 +32,15 @@ Date: December 21, 2026. Source baseline: 3664ce8013dcc8b11bd5e6ed22cde38d12499e
 - After new accounts exist, do NOT blindly drop the state tables or remove the account gate: that could re-enable pending or inactive accounts. If needed, keep the gate and disable the manage-users endpoint while fixing the UI; the existing data and assignments remain. Keep a restricted record of all changes and recover with a new forward migration after security review. Do not restore an old database over newer waste submissions without an approved data reconciliation.
 - To resolve partially completed creation/temporary-password operations, refresh the account list, verify assignment/status, and issue a new temporary credential. No account deletion is necessary.
 
-## Verification from this development session
+## Verification from development and production release
 - 79 existing frontend/unit tests and 7 new unit tests passed.
 - All 13 repository SQL migrations (including the new migration) applied to a local synthetic PostgreSQL-compatible PGlite instance with a minimal simulated auth schema. Nine SQL suites passed using a synthetic catalog; admin and cost test expectations were updated to reflect admin-only server mutations and existing recorder cost restrictions. The new user_management.sql covers legacy access, unauthorized writes, protected admin, pending/disabled data gates, stale session, restoration, assignments and audit.
 - Edge TypeScript checked with Deno 2.9.9 against the locally installed pinned Supabase SDK.
 - Mobile Chromium smoke test with a mocked SDK: create a recorder, display one-time temporary credential, Spanish pending-password screen, complete setup, no page errors or horizontal overflow. These are isolated UI checks, NOT proof of live Auth/SMTP behavior.
-- Production inspection used read-only queries; no deployed changes, accounts, emails or production data writes were made.
-- Actual hosted Supabase Auth flows (including invite delivery, template behavior, password changes, bans, production session behavior, gateway verification and recovery), staging/production database advisors and production browser checks remain mandatory before release.
+- December 22 production release: the GitHub Pages source commit `07de64790dd577c0a1ac0fa27ab1e89ca85b850e` was published successfully. Remote Supabase migration `20261222142516_user_management_v1` is the applied version of the repository file `20261221221023_user_management_v1.sql`; do not reapply it. Edge Function `manage-users` is ACTIVE at version 2. The previous GitHub source commit remains available.
+- A private logical pre-release row export of all 24 existing application and archive tables was verified against count and digest; no Auth secrets or credentials were exported. It is not a full independently tested project recovery backup. All 24 table digests were unchanged after migration, and a production SQL scope check confirmed both existing users retained their original access. No new production accounts or emails were created.
+- The two new service-only tables have RLS enabled and intentionally no browser policies. Direct anonymous/profile/audit/membership mutation access was verified denied; service role access and all three gated waste RPCs verified. Live `manage-users` returned 401 to missing/invalid tokens. Published files matched the GitHub release; the live sign-in page and restricted password setup page loaded. Weekly-report function remained version 18.
+- Remaining pilot checks: owner performs the first authenticated end-to-end temporary-account test, including password setup, restaurant isolation, reset, deactivate/reactivate, and normal login/dashboard/record/history. Hosted Auth invitation/recovery email flows remain intentionally disabled pending approved SMTP and delivery testing. No separate hosted staging project was created; local synthetic DB/UI tests and post-deployment integrity checks were used instead. Supabase advisor still reports leaked-password protection disabled and intentional no-client-policy tables. Enable leaked-password protection if available on the selected plan and establish a full recovery/restore drill before broader rollout.
 
 ## Files changed or added relative to supplied ZIP
 
